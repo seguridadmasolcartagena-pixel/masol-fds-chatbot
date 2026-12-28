@@ -242,7 +242,7 @@ main{display:flex;flex-direction:column;overflow:hidden;background:var(--slate50
 <div class="overlay hidden" id="propose-modal">
   <div class="modal" style="width:520px;max-height:94vh;overflow:auto">
     <h2>Proponer nueva ficha de seguridad</h2>
-    <p>Se abrirá tu correo con el mensaje preparado para los responsables de seguridad. Adjunta la FDS antes de enviarlo.</p>
+    <p>Se abrirá tu correo con el mensaje preparado para el responsable de seguridad. Adjunta la FDS antes de enviarlo.</p>
     <div class="field-row" style="margin-bottom:14px">
       <div class="field"><label for="prop-name">Nombre del producto *</label><input type="text" id="prop-name" maxlength="120" placeholder="Ej: Ácido clorhídrico 32%"></div>
       <div class="field"><label for="prop-cas">Número CAS</label><input type="text" id="prop-cas" maxlength="60" placeholder="Ej: 7647-01-0"></div>
@@ -458,8 +458,8 @@ function verChat() { $('admin-panel').classList.remove('visible'); $('chat-view'
 function proponer() {
   const v = i => $(i).value.replace(/\s+/g, ' ').trim(), n = v('prop-name'), s = v('prop-supplier'), a = v('prop-author');
   if (!n || !s || !a) return toast('Completa los campos obligatorios (*)');
-  const asunto = '[MASOL] Nueva FDS pendiente de revisión — ' + n, cuerpo = 'Estimados responsables de seguridad:\n\nPropongo incorporar una ficha de seguridad.\n\nProducto: ' + n + '\nCAS: ' + (v('prop-cas') || 'No indicado') + '\nProveedor: ' + s + '\nPropuesto por: ' + a + '\n\n(Recuerda adjuntar la FDS en PDF o Word antes de enviar.)\n\n---\nPara el responsable de seguridad:\n1. Comprueba que conoces al remitente y que el adjunto es un PDF o Word del fabricante.\n2. Si es correcto, súbelo a la biblioteca FDS_Documentos de SharePoint: se leerá y publicará automáticamente.\n3. Revisa en el catálogo que el resumen coincide con la ficha.';
-  location.href = 'mailto:pedro.montero@masolgruppo.com,alberto.besada@masolgruppo.com?subject=' + encodeURIComponent(asunto) + '&body=' + encodeURIComponent(cuerpo);
+  const asunto = '[MASOL] Nueva FDS pendiente de revisión — ' + n, cuerpo = 'Estimado Pedro:\n\nPropongo incorporar una ficha de seguridad.\n\nProducto: ' + n + '\nCAS: ' + (v('prop-cas') || 'No indicado') + '\nProveedor: ' + s + '\nPropuesto por: ' + a + '\n\n(Recuerda adjuntar la FDS en PDF o Word antes de enviar.)\n\n---\nPara el responsable de seguridad:\n1. Comprueba que conoces al remitente y que el adjunto es un PDF o Word del fabricante.\n2. Si es correcto, súbelo a la biblioteca FDS_Documentos de SharePoint: se leerá y publicará automáticamente.\n3. Revisa en el catálogo que el resumen coincide con la ficha.';
+  location.href = 'mailto:pedro.montero@masolgruppo.com?subject=' + encodeURIComponent(asunto) + '&body=' + encodeURIComponent(cuerpo);
   $('propose-modal').classList.add('hidden'); ['prop-name', 'prop-cas', 'prop-supplier', 'prop-author'].forEach(i => { $(i).value = ''; });
   toast('Correo preparado. Adjunta la FDS antes de enviarlo.');
 }
