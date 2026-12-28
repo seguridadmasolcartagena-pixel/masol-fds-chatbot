@@ -3,6 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src data:; connect-src 'self' https://masol-openai-proxy.seguridadmasolcartagena.workers.dev; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="strict-origin">
 <title>MASOL Cartagena Biofuel — Fichas de Seguridad Química</title>
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,300;0,400;0,500;0,600;1,400&family=DM+Sans:wght@500;600;700&display=swap');
@@ -197,889 +199,285 @@ main{display:flex;flex-direction:column;overflow:hidden;background:var(--slate50
 .empty-admin{text-align:center;padding:24px;color:var(--slate400);font-size:13px}
 .tag-pending{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:500;padding:2px 8px;border-radius:20px;background:var(--amber-bg);color:var(--amber-text);border:1px solid var(--amber-border)}
 
-/* ── API MODAL ── */
-#api-modal .modal p{margin-bottom:14px}
-.modal-note{font-size:11px;color:var(--slate300);margin-top:-8px;margin-bottom:14px;line-height:1.5}
-
 /* ── PROPOSE MODAL ── */
 .field-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .field-row .field{display:flex;flex-direction:column}
 .field label{font-size:12px;font-weight:500;color:var(--slate600);margin-bottom:5px}
 .field input{margin-bottom:0}
 
+/* Apartados y emergencias */
+.sos{display:flex;gap:6px;flex-shrink:0}
+.sos a{display:inline-flex;align-items:center;gap:4px;padding:6px 10px;border-radius:var(--radius-m);background:var(--red-bg);border:1px solid var(--red-border);color:var(--red-text);font-size:12px;font-weight:600;text-decoration:none;white-space:nowrap}
+.context-bar{flex-wrap:wrap}
+.secs{display:none;gap:6px;width:100%;overflow-x:auto;padding:2px 0 3px;scrollbar-width:thin}
+.secs button,.mini{flex-shrink:0;padding:6px 11px;border-radius:20px;border:1px solid var(--g200);background:var(--g50);color:var(--g800);font-size:12px;font-weight:500;font-family:var(--font-body);cursor:pointer}
+.secs button:hover,.mini:hover{background:var(--g100)}
+.mini{display:inline-flex;gap:4px;text-decoration:none;border-radius:var(--radius-s);padding:4px 10px}
+.acc{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
+.aviso{background:var(--amber-bg);border-bottom:1px solid var(--amber-border);color:var(--amber-text);font-size:12px;padding:7px 20px;display:none}
+.ctx-name{overflow-wrap:anywhere}
+.send-btn{color:#fff}
+.input-hint span,.msg-time,.ctx-empty{color:var(--slate400)}
 /* Mobile */
 @media(max-width:640px){
-  .app{grid-template-columns:1fr;grid-template-rows:62px auto 1fr}
-  aside{grid-row:2;border-right:none;border-bottom:1px solid var(--slate100);max-height:180px}
-  .product-list{flex-direction:row;overflow-x:auto;padding:6px}
-  .product-item{min-width:130px;flex-shrink:0}
-  .sidebar-bottom,.sidebar-label,.quick-list{display:none}
-  main,.admin-panel{grid-row:3}
+  body{overflow:hidden}
+  .app{grid-template-columns:minmax(0,1fr);grid-template-rows:56px auto minmax(0,1fr);height:100dvh}
+  header{padding:0 12px;gap:8px}.header-title,.hd,.brand-sub,.status-pill,.admin-btn .largo{display:none}
+  aside{grid-row:2;border-right:none;border-bottom:1px solid var(--slate100)}
+  .sidebar-top{padding:8px 10px;border:none}.sidebar-label,.quick-list{display:none}
+  .product-list{max-height:0;padding:0 10px;transition:none;overflow-y:auto}
+  aside.abierta .product-list{max-height:46vh;padding:4px 10px 10px}
+  .sidebar-bottom{display:none}aside.abierta .sidebar-bottom{display:block;padding:8px 10px}
+  main,.admin-panel{grid-row:3;min-height:0}
+  .messages{padding:14px 12px}.welcome{padding:12px;justify-content:flex-start}.context-bar{padding:7px 12px}.input-bar{padding:9px 12px}.input-hint span:first-child{display:none}
+  .chat-input,.search-wrap input,.modal input{font-size:16px}
+  .field-row{grid-template-columns:1fr}
 }
 @media(prefers-reduced-motion:reduce){.typing span{animation:none}*{transition:none!important}}
 </style>
 </head>
 <body>
+<div class="toast" id="toast" role="status"></div>
 
-<!-- TOAST -->
-<div class="toast" id="toast"></div>
-
-<!-- API KEY MODAL -->
-<div class="overlay" id="api-modal">
-  <div class="modal">
-    <div class="modal-logo">
-      <svg class="logo-svg" viewBox="0 0 88 72" fill="none"><rect width="88" height="72" rx="6" fill="#237e2e"/><polygon points="22,58 44,14 66,58" fill="none" stroke="white" stroke-width="3.5"/><line x1="28" y1="48" x2="60" y2="48" stroke="white" stroke-width="3"/><line x1="32" y1="40" x2="56" y2="40" stroke="white" stroke-width="3"/><line x1="36" y1="32" x2="52" y2="32" stroke="white" stroke-width="3"/></svg>
-      <div class="brand-text"><span class="brand-name">MASOL</span><span class="brand-sub">Cartagena Biofuel</span></div>
-    </div>
-    <h2>Asistente de seguridad química</h2>
-    <p>Introduce tu API key de OpenAI para activar el chatbot con inteligencia artificial. La clave se guarda solo en memoria local de esta sesión.</p>
-    <label for="api-input">OpenAI API Key</label>
-    <input type="password" id="api-input" placeholder="sk-proj-..." autocomplete="off"/>
-    <p class="modal-note">La clave nunca se almacena en ningún servidor externo.</p>
-    <button class="btn btn-primary" onclick="connectAPI()">Activar asistente IA</button>
-    <button class="btn btn-ghost" onclick="demoMode()">Continuar en modo demo</button>
-  </div>
-</div>
-
-<!-- ADMIN LOGIN MODAL -->
-<div class="overlay hidden" id="admin-modal">
-  <div class="modal">
-    <h2>🔐 Acceso de administrador</h2>
-    <p>Esta área está reservada al personal de seguridad de MASOL (Alberto Besada Peña y Pedro Cano Montero). Introduce el PIN de administrador para continuar.</p>
-    <label for="pin-input">PIN de administrador</label>
-    <input type="password" id="pin-input" placeholder="••••" maxlength="8" autocomplete="off" onkeydown="if(event.key==='Enter')checkPin()"/>
-    <button class="btn btn-primary" onclick="checkPin()">Acceder</button>
-    <button class="btn btn-ghost" onclick="closeModal('admin-modal')">Cancelar</button>
-  </div>
-</div>
-
-<!-- PROPOSE MODAL -->
 <div class="overlay hidden" id="propose-modal">
-  <div class="modal" style="width:520px">
-    <h2>➕ Proponer nueva ficha de seguridad</h2>
-    <p>Rellena los datos del producto. Se abrirá tu cliente de correo con el email preparado para Pedro y Alberto — recuerda adjuntar la FDS antes de enviarlo.</p>
+  <div class="modal" style="width:520px;max-height:94vh;overflow:auto">
+    <h2>Proponer nueva ficha de seguridad</h2>
+    <p>Se abrirá tu correo con el mensaje preparado para los responsables de seguridad. Adjunta la FDS antes de enviarlo.</p>
     <div class="field-row" style="margin-bottom:14px">
-      <div class="field">
-        <label>Nombre del producto *</label>
-        <input type="text" id="prop-name" placeholder="Ej: Ácido clorhídrico 32%"/>
-      </div>
-      <div class="field">
-        <label>Número CAS</label>
-        <input type="text" id="prop-cas" placeholder="Ej: 7647-01-0"/>
-      </div>
+      <div class="field"><label for="prop-name">Nombre del producto *</label><input type="text" id="prop-name" maxlength="120" placeholder="Ej: Ácido clorhídrico 32%"></div>
+      <div class="field"><label for="prop-cas">Número CAS</label><input type="text" id="prop-cas" maxlength="60" placeholder="Ej: 7647-01-0"></div>
     </div>
-    <label>Proveedor *</label>
-    <input type="text" id="prop-supplier" placeholder="Ej: Brenntag Iberia" style="margin-bottom:14px"/>
-    <label>Tu nombre *</label>
-    <input type="text" id="prop-author" placeholder="Nombre y departamento"/>
-    <div style="background:var(--amber-bg);border:1px solid var(--amber-border);border-radius:var(--radius-m);padding:10px 14px;margin-bottom:16px;font-size:12px;color:var(--amber-text);">
-      📎 <strong>Importante:</strong> cuando se abra el correo, adjunta la FDS en PDF o Word antes de enviarlo.
-    </div>
-    <button class="btn btn-primary" onclick="submitProposal()">Preparar correo de solicitud</button>
-    <button class="btn btn-ghost" onclick="closeModal('propose-modal')">Cancelar</button>
+    <label for="prop-supplier">Proveedor *</label>
+    <input type="text" id="prop-supplier" maxlength="120" placeholder="Ej: Brenntag Iberia" style="margin-bottom:14px">
+    <label for="prop-author">Tu nombre *</label>
+    <input type="text" id="prop-author" maxlength="120" placeholder="Nombre y departamento o empresa" style="margin-bottom:14px">
+    <div class="warning-box" style="margin:0 0 16px">📎 <span>Adjunta <strong>un único PDF o Word</strong>, descargado del fabricante o proveedor.</span></div>
+    <button class="btn btn-primary" id="b-proponer">Preparar correo de solicitud</button>
+    <button class="btn btn-ghost" id="b-cerrar-prop">Cancelar</button>
   </div>
 </div>
 
-<!-- APP -->
 <div class="app">
-
-  <!-- HEADER -->
   <header>
-    <div class="logo-lockup">
-      <svg class="logo-svg" viewBox="0 0 88 72" fill="none"><rect width="88" height="72" rx="6" fill="#237e2e"/><polygon points="22,58 44,14 66,58" fill="none" stroke="white" stroke-width="3.5"/><line x1="28" y1="48" x2="60" y2="48" stroke="white" stroke-width="3"/><line x1="32" y1="40" x2="56" y2="40" stroke="white" stroke-width="3"/><line x1="36" y1="32" x2="52" y2="32" stroke="white" stroke-width="3"/></svg>
+    <div class="logo-lockup"><svg class="logo-svg" viewBox="0 0 88 72" fill="none"><rect width="88" height="72" rx="6" fill="#237e2e"/><polygon points="22,58 44,14 66,58" fill="none" stroke="white" stroke-width="3.5"/><line x1="28" y1="48" x2="60" y2="48" stroke="white" stroke-width="3"/><line x1="32" y1="40" x2="56" y2="40" stroke="white" stroke-width="3"/><line x1="36" y1="32" x2="52" y2="32" stroke="white" stroke-width="3"/></svg>
       <div class="brand-text"><span class="brand-name">MASOL</span><span class="brand-sub">Cartagena Biofuel</span></div>
     </div>
     <div class="hd"></div>
     <span class="header-title">Fichas de <strong>Seguridad Química</strong></span>
     <div class="header-actions">
-      <div class="status-pill"><div class="status-dot"></div><span id="status-text">Demo</span></div>
-      <button class="admin-btn" id="admin-toggle-btn" onclick="toggleAdmin()">
-        🔐 Administración <span class="pending-badge" id="pending-count" style="display:none">0</span>
-      </button>
+      <div class="status-pill"><div class="status-dot" id="status-dot"></div><span id="status-text">Cargando…</span></div>
+      <div class="sos"><a href="tel:112">🚨 112</a><a href="tel:+34915620420" title="Servicio de Información Toxicológica, 24 horas">☎ Toxicología</a></div>
+      <button class="admin-btn" id="b-estado">📊<span class="largo"> Estado de las fichas</span></button>
     </div>
   </header>
 
-  <!-- SIDEBAR -->
-  <aside>
+  <aside id="lateral">
     <div class="sidebar-top">
       <div class="sidebar-label">Productos registrados</div>
-      <div class="search-wrap">
-        <span class="search-icon">🔍</span>
-        <input type="text" id="search-input" placeholder="Buscar producto..." oninput="filterProducts(this.value)"/>
-      </div>
+      <div class="search-wrap"><span class="search-icon">🔍</span><input type="search" id="search-input" aria-label="Buscar producto" placeholder="Buscar producto, proveedor o CAS..."></div>
     </div>
     <div class="product-list" id="product-list"></div>
-    <div class="sidebar-bottom">
-      <div class="quick-list">
-        <button class="quick-btn" onclick="quickQ('¿Qué EPIs son obligatorios para este producto?')">🧤 EPIs requeridos</button>
-        <button class="quick-btn" onclick="quickQ('¿Cómo actuar ante un derrame accidental?')">🚨 Protocolo de derrame</button>
-        <button class="quick-btn" onclick="quickQ('¿Cuáles son los primeros auxilios en caso de exposición?')">🏥 Primeros auxilios</button>
-        <button class="quick-btn" onclick="quickQ('¿Cuáles son los peligros principales de este producto?')">⚠️ Peligros GHS</button>
-      </div>
-      <button class="propose-btn" onclick="openPropose()">+ Proponer nueva FDS</button>
-    </div>
+    <div class="sidebar-bottom"><button class="propose-btn" id="b-abrir-prop">+ Proponer nueva FDS</button></div>
   </aside>
 
-  <!-- CHAT -->
   <main id="chat-view">
-    <div class="context-bar" id="context-bar">
+    <div class="aviso" id="aviso"></div>
+    <div class="context-bar">
       <span class="ctx-empty" id="ctx-empty">Selecciona un producto o escribe tu consulta directamente</span>
-      <div id="ctx-product" style="display:none;align-items:center;gap:8px;width:100%">
-        <div class="ctx-product">
-          <div class="p-dot" id="ctx-dot"></div>
-          <span class="ctx-name" id="ctx-name"></span>
-        </div>
+      <div id="ctx-product" style="display:none;align-items:center;gap:8px;width:100%;flex-wrap:wrap">
+        <div class="ctx-product"><div class="p-dot" id="ctx-dot"></div><span class="ctx-name" id="ctx-name"></span></div>
         <span class="ctx-expiry" id="ctx-expiry"></span>
-        <button class="ctx-clear" onclick="clearProduct()">✕ Cambiar</button>
+        <button class="ctx-clear" id="b-quitar">✕ Cambiar</button>
       </div>
+      <div class="secs" id="secs"></div>
     </div>
-    <div class="messages" id="messages">
+    <div class="messages" id="messages" aria-live="polite">
       <div class="welcome" id="welcome">
         <div class="welcome-icon">🧪</div>
         <h2>¿Sobre qué producto necesitas información?</h2>
-        <p>Consulta riesgos, EPIs, primeros auxilios y protocolos de emergencia de los productos químicos de la planta.</p>
-        <div class="chips">
-          <div class="chip" onclick="quickQ('¿Qué productos tienen riesgo de incendio?')">🔥 Riesgo de incendio</div>
-          <div class="chip" onclick="quickQ('¿Qué productos requieren ventilación especial?')">💨 Ventilación</div>
-          <div class="chip" onclick="quickQ('¿Qué fichas de seguridad caducan pronto?')">📅 Próximas a caducar</div>
-          <div class="chip" onclick="quickQ('¿Qué productos son incompatibles entre sí?')">⚗️ Incompatibilidades</div>
-        </div>
+        <p>Consulta peligros, EPIs, primeros auxilios y medidas de emergencia de los productos químicos de la planta. En una emergencia real, llama primero al <strong>112</strong>.</p>
+        <div class="chips" id="chips"></div>
       </div>
     </div>
     <div class="input-bar">
       <div class="input-wrap">
-        <textarea class="chat-input" id="chat-input" placeholder="Escribe tu consulta sobre seguridad química..." rows="1"
-          onkeydown="handleKey(event)" oninput="autoResize(this)"></textarea>
-        <button class="send-btn" id="send-btn" onclick="sendMsg()" title="Enviar">↑</button>
+        <textarea class="chat-input" id="chat-input" aria-label="Escribe tu consulta" maxlength="800" placeholder="Escribe tu consulta sobre seguridad química..." rows="1"></textarea>
+        <button class="send-btn" id="send-btn" title="Enviar" aria-label="Enviar">↑</button>
       </div>
-      <div class="input-hint">
-        <span>Intro para enviar · Shift+Intro para nueva línea</span>
-        <span id="mode-label">Modo demo</span>
-      </div>
+      <div class="input-hint"><span>Intro para enviar · Shift+Intro para nueva línea</span><span>Asistente con IA: puede equivocarse. No escribas datos personales.</span></div>
     </div>
   </main>
 
-  <!-- ADMIN PANEL -->
   <div class="admin-panel" id="admin-panel">
-    <div class="admin-header">
-      <h3>🔐 Panel de administración</h3>
-      <span style="font-size:12px;color:var(--slate400)">Personal de seguridad — MASOL Cartagena Biofuel</span>
-      <button class="btn btn-sm btn-outline" style="margin-left:auto" onclick="logoutAdmin()">Cerrar sesión</button>
-    </div>
+    <div class="admin-header"><h3>Estado de las fichas</h3><button class="btn btn-sm btn-outline" style="margin-left:auto" id="b-volver">Volver a la consulta</button></div>
     <div class="admin-body">
-
-      <!-- Estadísticas -->
       <div id="admin-stats"></div>
-
-      <!-- Acciones rápidas -->
-      <div>
-        <div class="admin-section-title">Acciones en SharePoint</div>
-        <div class="admin-card">
-          <div style="padding:14px 18px;display:flex;gap:10px;flex-wrap:wrap;">
-            <a href="https://masoleu.sharepoint.com/sites/ReportesdeSeguridadMasolCartagena/FDS_Documentos/Forms/AllItems.aspx" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline" style="text-decoration:none;">📁 Abrir biblioteca FDS_Documentos</a>
-            <a href="https://masoleu.sharepoint.com/sites/ReportesdeSeguridadMasolCartagena/Lists/FDS_Catalogo/AllItems.aspx" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline" style="text-decoration:none;">📋 Abrir lista FDS_Catalogo</a>
-            <a href="https://make.powerautomate.com" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline" style="text-decoration:none;">⚙️ Ver flujos Power Automate</a>
-          </div>
-        </div>
-      </div>
-
-      <!-- Catálogo activo ordenado por urgencia -->
-      <div>
-        <div class="admin-section-title">Catálogo — ordenado por urgencia</div>
-        <div class="admin-card">
-          <div id="active-list"></div>
-        </div>
-      </div>
-
+      <div><div class="admin-section-title">Gestión (solo personal MASOL, con su cuenta de Microsoft)</div>
+        <div class="admin-card"><div style="padding:14px 18px;display:flex;gap:10px;flex-wrap:wrap">
+          <a href="https://masoleu.sharepoint.com/sites/ReportesdeSeguridadMasolCartagena/FDS_Documentos/Forms/AllItems.aspx" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline" style="text-decoration:none">📁 Documentos FDS</a>
+          <a href="https://masoleu.sharepoint.com/sites/ReportesdeSeguridadMasolCartagena/Lists/FDS_Catalogo/AllItems.aspx" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline" style="text-decoration:none">📋 Catálogo</a>
+        </div></div></div>
+      <div><div class="admin-section-title">Catálogo, ordenado por urgencia</div><div class="admin-card"><div id="active-list"></div></div></div>
     </div>
   </div>
-
-</div><!-- /app -->
+</div>
 
 <script>
-// ──────────────────────────────────────────────
-// STATE
-// ──────────────────────────────────────────────
-const ADMIN_PIN = '1234'; // cambiar antes de producción
-const ADMINS = ['Alberto Besada Peña','Pedro Cano Montero'];
-const ADMIN_EMAILS = ['alberto.besada@masolgruppo.com','pedro.montero@masolgruppo.com'];
+// La página solo envía la pregunta. Claves, instrucciones, modelo y límites están en el servidor.
+const SERVIDOR = 'https://masol-openai-proxy.seguridadmasolcartagena.workers.dev';
+const $ = id => document.getElementById(id);
+const esc = s => String(s === undefined || s === null ? '' : s).replace(/[&<>"'`]/g, c => '&#' + c.charCodeAt(0) + ';');
+const SECCIONES = [['auxilios','🏥 Primeros auxilios'],['incendio','🔥 Incendio'],['vertido','🚨 Derrame'],['epis','🧤 EPIs'],['peligros','⚠️ Peligros'],['manipulacion','📦 Almacenamiento'],['estabilidad','⚗️ Incompatibilidades'],['propiedades','🌡️ Propiedades'],['transporte','🚚 Transporte']];
+let products = [], sel = null, historial = [], ocupado = false;
 
-let apiKey = null;
-let isAdmin = false;
-let selectedProduct = null;
-let history = [];
-let rejectTargetId = null;
-
-// ──────────────────────────────────────────────
-// DATA — Products & Pending (in-memory, persisted via localStorage)
-// ──────────────────────────────────────────────
-const DEMO_PRODUCTS = [
-  {id:'p1',name:'Metasilicato Sódico Pentahidratado',supplier:'Químicas Meroño S.L.',cas:'10213-79-3',status:'expired',expiry:'2020-06-01',
-   sds:`FICHA DE SEGURIDAD — Metasilicato Sódico Pentahidratado (Grano)\nProveedor: Químicas Meroño S.L. | Paraje de la Estación 10, 30594 Pozo Estrecho, Cartagena (Murcia) | Tel: 968 55 65 36\nCAS: 10213-79-3 | CE: 229-912-9 | Revisión: 01/06/2015\n⚠️ FICHA CADUCADA — Solicitar versión actualizada a Químicas Meroño.\n\nSECCIÓN 2 — IDENTIFICACIÓN DE PELIGROS\nClasificación CLP/GHS (Reg. CE 1272/2008):\n- Corrosión cutánea Cat. 1B — H314: Provoca quemaduras graves en la piel y lesiones oculares graves.\n- Toxicidad específica órganos (exposición única) Cat. 3 — H335: Puede irritar las vías respiratorias.\n- Corrosivo para metales Cat. 1 — H290: Puede ser corrosivo para los metales.\nPalabra de advertencia: PELIGRO. Pictogramas: Corrosión, Exclamación.\n\nSECCIÓN 3 — COMPOSICIÓN\nMetasilicato de disodio pentahidratado ≤100% | CAS 10213-79-3 | Clasificación: Met.Corr.1, Skin Corr.1B, STOT SE3.\n\nSECCIÓN 4 — PRIMEROS AUXILIOS\nRecomendaciones generales: Retirar al accidentado, mantenerlo tumbado. Quitar inmediatamente ropa y zapatos contaminados.\nInhalación: Llevar al aire libre. Administrar oxígeno. Consultar médico.\nContacto piel: Lavar inmediatamente con jabón y agua abundante. Consultar médico si es necesario.\nContacto ojos: Enjuagar con abundante agua bajo párpados al menos 15 minutos. Consultar oftalmólogo urgente.\nIngestión: Lavar boca con agua y beber agua abundante. NO provocar el vómito. Consultar médico.\n\nSECCIÓN 5 — INCENDIO\nEl producto no arde por sí mismo. No combustible. Medios extinción apropiados a las circunstancias. En caso de fuego protegerse con equipo respiratorio autónomo. El agua de extinción no debe penetrar en el alcantarillado.\n\nSECCIÓN 6 — VERTIDO ACCIDENTAL\nUtilizar EPI. Mantener alejadas personas de la zona. Evitar formación de polvo. Evitar contacto con ojos y piel. No al alcantarillado. Guardar en contenedores apropiados y cerrados para eliminación.\n\nSECCIÓN 7 — MANIPULACIÓN Y ALMACENAMIENTO\nManténgase el recipiente bien cerrado. Utilizar EPI. Evitar formación de polvo y contacto con piel y ojos. Disponer de extracción adecuada donde se forme polvo. Fuentes lava-ojos y duchas de seguridad próximas.\nAlmacenamiento: Envase original. Lugar seco y fresco. Higroscópico. No almacenar junto con ácidos.\nIncompatibilidades: Ácidos, Aluminio, Cobre, Aleaciones de cobre, Estaño, Zinc.\n\nSECCIÓN 8 — CONTROL EXPOSICIÓN / EPI\nDNEL Trabajadores inhalación largo plazo: 6,22 mg/m³.\nProtección respiratoria: Exigida si se despide polvo. Filtro partículas P2 o P3.\nProtección manos: Caucho fluorado (FPM), policloropreno, caucho nitrilo o goma butílica.\nProtección ojos: Gafas de seguridad ajustadas al contorno del rostro.\nProtección piel: Indumentaria protectora adecuada.\n\nSECCIÓN 9 — PROPIEDADES FÍSICAS Y QUÍMICAS\nForma: Sólido granular | Color: Blanco | Olor: Inodoro | pH: 12-13 (10g/l, 20°C) | Punto fusión: 72°C | No inflamable | Densidad: 2,4 g/cm³ | Solubilidad agua: 175 g/l (20°C).\n\nSECCIÓN 10 — ESTABILIDAD Y REACTIVIDAD\nEstable bajo condiciones de almacenamiento recomendadas. Reacción exotérmica con ácidos fuertes. Desprende hidrógeno en reacción con metales base (zinc, aluminio) en presencia de humedad. Evitar: aire húmedo y agua. Productos descomposición: Hidrógeno (por reacción con metales).\n\nSECCIÓN 11 — INFORMACIÓN TOXICOLÓGICA\nToxicidad aguda oral: DL50 1152-1349 mg/kg (rata). Inhalación: CL50 >2,06 g/m³ (rata). Cutánea: DL50 >5000 mg/kg (rata).\nEfectos corrosivos en piel y ojos. La inhalación puede causar dolor respiratorio, estornudos, tos. La ingestión provoca quemaduras severas de boca y garganta, riesgo de perforación del esófago y estómago.\n\nSECCIÓN 14 — TRANSPORTE\nNúmero ONU: 3253 | Designación: TRIOXOSILICATO DE DISODIO | ADR Clase: 8 | Código clasificación: C6 | Número peligro: 80 | Grupo embalaje: III | IMDG Clase: 8, EmS: F-A, S-B.`},
-
-  {id:'p2',name:'Metanol (Materia Prima)',supplier:'Methanex Corporation',cas:'67-56-1',status:'expired',expiry:'2020-10-02',
-   sds:`FICHA DE SEGURIDAD — Metanol\nProveedor: Methanex Methanol Company | 15301 Dallas Parkway, Ste 900 Addison TX 75001 USA | T: +1 972 702 0909\nCAS: 67-56-1 | CE: 200-659-6 | Fórmula: CH3OH | Revisión: 02/10/2015\n⚠️ FICHA CADUCADA — Solicitar versión actualizada a Methanex Corporation.\n\nSECCIÓN 2 — IDENTIFICACIÓN DE PELIGROS\nClasificación GHS-US:\n- Flam. Liq. 2 — H225: Líquido y vapores MUY INFLAMABLES (punto inflamación 11°C).\n- Acute Tox. 3 (Oral/Dermal/Inhalación) — H301+H311+H331: Tóxico por ingestión, contacto dérmico e inhalación.\n- Eye Irrit. 2A — H319: Provoca irritación ocular grave.\n- Repr. 1B — H360: Puede perjudicar la fertilidad o dañar al feto.\n- STOT SE 1 — H370: Provoca daños en los órganos (nervio óptico, sistema nervioso central).\n⚠️ ATENCIÓN CRÍTICA: La ingestión de solo 10 ml puede causar ceguera permanente. 30 ml pueden causar la muerte.\nPalabra de advertencia: PELIGRO.\n\nSECCIÓN 3 — COMPOSICIÓN\nMetanol 100% | CAS 67-56-1 | CE 200-659-6.\n\nSECCIÓN 4 — PRIMEROS AUXILIOS\nGeneral: No administrar nada por vía oral a personas inconscientes. Llamar al 112 / Centro de Toxicología inmediatamente.\nInhalación: Transportar al exterior, mantener en reposo en posición cómoda. Administrar oxígeno si respiración dificultosa. Llamar médico.\nContacto piel: Enjuagar con agua abundante/duchar. Quitar inmediatamente ropa contaminada. Llamar médico urgente. Lavar ropa antes de reutilizar.\nContacto ojos: Lavar con agua abundante 15 min mínimo con párpados bien separados. Quitar lentillas si posible. Consultar médico si persiste dolor.\nIngestión: Enjuagar boca. NO provocar el vómito. Acudir urgentemente al médico. ANTÍDOTO: formepizol (solo bajo supervisión médica).\n\nSECCIÓN 5 — INCENDIO\nMedios extinción apropiados: Espuma AR-FFF (3%), polvo seco, CO2, agua pulverizada, arena.\nNO usar flujos de agua potentes (no enfría por debajo del punto de ignición).\nPeligro incendio: Líquido y vapores muy inflamables. Punto inflamación: 11°C. Puede acumularse en espacios reducidos. La llama puede ser invisible a la luz del día (usar detectores infrarrojos/calor). En caso de incendio los envases cerrados pueden explotar. Límites explosión: 5,5-36,5% vol.\nBomberos: Prendas protectoras completas con equipo respiratorio autónomo.\n\nSECCIÓN 6 — VERTIDO ACCIDENTAL\nEliminar fuentes de ignición. Precauciones electricidad estática. No fumar. Usar EPI completo. Alejar personal no necesario. Evitar penetración en alcantarillas y aguas. Contener con dique para vertidos grandes. Espumas resistentes al alcohol para reducir vapores. Bombas intrínsecamente seguras para retirar líquido.\n\nSECCIÓN 7 — MANIPULACIÓN Y ALMACENAMIENTO\nManipulación: Solo equipo antideflagrante. Ventilación adecuada para evitar formación de vapores. No exponer a llamas. No fumar. Conectar a tierra/enlace equipotencial equipos. Precauciones descargas electrostáticas.\nAlmacenamiento: Recipiente original, lugar fresco y bien ventilado. Lejos de fuentes de ignición y agentes oxidantes. Recipientes herméticos. No almacenar en espacios reducidos. Local ignífugo. Acceso restringido a personas competentes.\n\nSECCIÓN 8 — CONTROL EXPOSICIÓN / EPI\nVLA-ED (ACGIH TWA): 200 ppm / 262 mg/m³ | STEL: 250 ppm / 327 mg/m³.\nProtección manos: Guantes de caucho butilo (tiempo permeabilidad >8h). Sustituir ante mínimo signo de desgaste.\nProtección ocular: Gafas químicas o de seguridad. Protector facial si necesario.\nProtección piel: Prendas resistentes a productos químicos.\nProtección respiratoria: Equipo de protección respiratoria autónomo o con suministro de aire si exposición por inhalación. En ambos casos cubrir todo el rostro.\nControles técnicos: Extracción local y ventilación general para evitar concentraciones inflamables. Duchas de seguridad en zonas con riesgo de explosión. Solo equipo antideflagrante.\n\nSECCIÓN 9 — PROPIEDADES FÍSICAS Y QUÍMICAS\nLíquido incoloro | Olor a alcohol | Punto ebullición: 64,7°C | Punto inflamación: 11°C | Densidad: 0,791-0,793 g/cm³ | Presión vapor: 12,8 kPa @ 20°C | Miscible con agua | Límites explosión: 5,5-36,5% vol.\n\nSECCIÓN 10 — ESTABILIDAD Y REACTIVIDAD\nEstable en condiciones normales. Puede formar mezclas vapor/aire explosivas. Incompatible con: oxidantes, ácidos fuertes, bases fuertes, juntas Buna-N y nitrilo. Productos descomposición: monóxido de carbono, dióxido de carbono, formaldehído.\n\nSECCIÓN 14 — TRANSPORTE\nONU 1230 | Designación: METANOL | Clase: 3 (líquido inflamable) | Grupo embalaje: II | Riesgo subsidiario: 6.1 | Contaminante marino: No.`},
-
-  {id:'p3',name:'Ácido Clorhídrico 32%',supplier:'Barcelonesa de Drogas y Productos Químicos S.A.',cas:'7647-01-0',status:'ok',expiry:'2028-09-14',
-   sds:`FICHA DE SEGURIDAD — Ácido Clorhídrico 32% (Código: 13232T)\nProveedor: Barcelonesa de Drogas y Productos Químicos S.A. | Crom 14, P.I. FAMADES, Cornellà del Llobregat, Barcelona | Tel: 93 377 02 08\nCAS HCl: sin número individual (mezcla) | CE: 231-595-7 (ácido clorhídrico al %) | Revisión: 14/09/2023 (versión 28)\nFecha emisión: 13/02/2020 | Conforme al Reglamento (UE) 2020/878\n\nSECCIÓN 2 — IDENTIFICACIÓN DE PELIGROS\nClasificación según Reg. (EU) 1272/2008:\n- Eye Dam. 1: Provoca lesiones oculares graves.\n- Met. Corr. 1: Puede ser corrosivo para los metales.\n- STOT SE 3: Puede irritar las vías respiratorias.\n- Skin Corr. 1B: Provoca quemaduras graves en la piel y lesiones oculares graves.\nIndicaciones peligro: H290 | H314 | H335.\nPalabra de advertencia: PELIGRO.\nConsejos prudencia: P260 No respirar vapores/aerosol. P264 Lavarse bien tras manipulación. P280 Llevar guantes/ropa/EPI ojos. P303+P361+P353 Contacto piel: quitar ropa contaminada, enjuagar con agua. P305+P351+P338 Contacto ojos: enjuagar cuidadosamente varios minutos. P310 Llamar inmediatamente a centro de toxicología/médico.\n\nSECCIÓN 3 — COMPOSICIÓN\nÁcido clorhídrico al %: 25-50% | CE: 231-595-7 | Clasificación: Met.Corr.1 H290, STOT SE3 H335, Skin Corr.1B H314.\n\nSECCIÓN 4 — PRIMEROS AUXILIOS\nGeneral: En caso de duda o síntomas persistentes, solicitar atención médica. No administrar nada por vía oral a inconscientes.\nInhalación: Situar al accidentado al aire libre, mantener caliente y en reposo. Si respiración irregular practicar respiración artificial. Buscar ayuda médica.\nContacto ojos: Lavar abundantemente con agua limpia y fresca al menos 10 minutos tirando hacia arriba de los párpados. Buscar asistencia médica. No frotar el ojo afectado.\nContacto piel: Quitar ropa contaminada. Lavar piel vigorosamente con agua. NUNCA usar disolventes. Usar EPI al prestar primeros auxilios.\nIngestión: Buscar inmediatamente atención médica. NUNCA provocar el vómito. El contacto con los ojos puede producir daños irreversibles.\n\nSECCIÓN 5 — INCENDIO\nProducto NO clasificado como inflamable. Medios extinción: polvo o CO2. En incendios graves también espuma resistente al alcohol y agua pulverizada. NO usar chorro directo de agua. En presencia de tensión eléctrica no usar agua ni espuma.\n\nSECCIÓN 6 — VERTIDO ACCIDENTAL\nProducto no clasificado como peligroso para el medio ambiente, evitar vertidos. Contener y recoger con material absorbente inerte (tierra, arena, vermiculita, tierra de diatomeas). Limpiar con descontaminante adecuado (ej. carbonato sódico). Depositar en envases cerrados para eliminación. No usar envases metálicos para recoger residuos.\n\nSECCIÓN 7 — MANIPULACIÓN Y ALMACENAMIENTO\nManipulación: Prohibido fumar, comer y beber en zona de trabajo. No usar presión para vaciar envases. Conservar en envases originales. No usar elementos metálicos para almacenamiento/manipulación.\nAlmacenamiento: T° inferior a 40°C, bien ventilado, lejos de fuentes de calor. Lejos de materiales alcalinos. Envases bien cerrados en posición vertical para evitar derrames.\n\nSECCIÓN 8 — CONTROL EXPOSICIÓN / EPI\nMedidas técnicas: Ventilación adecuada mediante extracción-ventilación local y sistema general de extracción.\nProtección respiratoria: Máscara filtrante Categoría III marca CE, amplio campo visión. Normas: EN 136, EN 140, EN 405. Filtro necesario: A2.\nProtección manos: Guantes no desechables PVC, tiempo penetración >480 min, espesor 0,35mm. Normas: EN 374-1/2/3, EN 420.\nProtección ojos: Gafas montura integral Categoría II marca CE. Normas: EN 165, 166, 167, 168.\nProtección piel: Ropa química Categoría III. Normas: EN 464, EN 340, EN 943. Calzado seguridad antiestático resistente a químicos, Categoría III.\n\nSECCIÓN 9 — PROPIEDADES FÍSICAS Y QUÍMICAS\nLíquido | Color: incoloro a amarillento | Olor: picante | pH: <1 (30%) | Punto ebullición: 85°C | No inflamable | Densidad: 1,1593 g/cm³ | Solubilidad: totalmente soluble | Presión vapor: 21,8 hPa @ 20°C.\n\nSECCIÓN 14 — TRANSPORTE\nNº ONU: UN1789 | ADR/RID: UN 1789, ÁCIDO CLORHÍDRICO, Clase 8, GE II, (E) | IMDG: UN 1789, Clase 8, GE II | ICAO/IATA: UN 1789, Clase 8, GE II | Número peligro: 80 | Contaminante marino: No.`},
-
-  {id:'p4',name:'Ácido Cítrico 50% (solución)',supplier:'Barcelonesa de Drogas y Productos Químicos S.A.',cas:'77-92-9',status:'ok',expiry:'2028-01-01',
-   sds:`FICHA DE SEGURIDAD — Ácido Cítrico 50% (Código: BD-13150A)\nProveedor: Barcelonesa de Drogas y Productos Químicos S.A. | Crom 14, P.I. FAMADES, Cornellà del Llobregat, Barcelona | Tel: 93 377 02 08\nCAS: 77-92-9 | Revisión: disponible en FDS original\nNota: Datos extraídos de la FDS Barcelonesa ref. BD-13150A.\n\nSECCIÓN 2 — IDENTIFICACIÓN DE PELIGROS\nClasificación según Reg. (EU) 1272/2008:\n- Eye Irrit. 2: Provoca irritación ocular grave.\n- Skin Irrit. 2: Provoca irritación cutánea.\nIndicaciones peligro: H315 Provoca irritación cutánea. H319 Provoca irritación ocular grave. H335 Puede irritar las vías respiratorias.\nPalabra de advertencia: Atención.\n\nSECCIÓN 4 — PRIMEROS AUXILIOS\nContacto ojos: Lavar con agua abundante varios minutos. Quitar lentillas si posible. Consultar médico si persiste irritación.\nContacto piel: Lavar con agua y jabón. Si persiste irritación consultar médico.\nInhalación: Aire fresco. Si persisten síntomas consultar médico.\nIngestión: No es peligroso en cantidades pequeñas. Enjuagar boca. Consultar médico si malestar.\n\nSECCIÓN 6 — VERTIDO\nAbsorber con material inerte. Evitar penetración en alcantarillado. Gestionar como residuo.\n\nSECCIÓN 7 — MANIPULACIÓN Y ALMACENAMIENTO\nManipulación: Ventilación adecuada. Evitar contacto con piel y ojos. No comer/beber/fumar durante uso.\nAlmacenamiento: Lugar fresco y seco. Recipientes bien cerrados. Separado de bases fuertes y agentes oxidantes.\n\nSECCIÓN 8 — EPI\nProtección ojos: Gafas de seguridad.\nProtección manos: Guantes de nitrilo o goma.\nProtección respiratoria: Si hay riesgo de niebla, mascarilla con filtro de partículas.\nProtección piel: Ropa de trabajo adecuada.\n\nSECCIÓN 9 — PROPIEDADES FÍSICAS\nLíquido | Incoloro | Olor suave ácido | pH ácido en solución.\n\nSECCIÓN 14 — TRANSPORTE\nNo clasificado como mercancía peligrosa ADR en concentración al 50%.`},
-
-  {id:'p5',name:'Ácido Fosfórico (solución)',supplier:'Barcelonesa de Drogas y Productos Químicos S.A.',cas:'7664-38-2',status:'ok',expiry:'2028-01-01',
-   sds:`FICHA DE SEGURIDAD — Ácido Fosfórico solución (Código: BD-14375A)\nProveedor: Barcelonesa de Drogas y Productos Químicos S.A. | Crom 14, P.I. FAMADES, Cornellà del Llobregat, Barcelona | Tel: 93 377 02 08\nCAS: 7664-38-2 | CE: 231-633-2 | Revisión: disponible en FDS original\nNota: Datos extraídos de la FDS Barcelonesa ref. BD-14375A.\n\nSECCIÓN 2 — IDENTIFICACIÓN DE PELIGROS\nClasificación según Reg. (EU) 1272/2008:\n- Skin Corr. 1B / Eye Dam. 1 (en concentraciones ≥25%): Corrosivo para piel y ojos.\n- Eye Irrit. 2 / Skin Irrit. 2 (en concentraciones 10-25%): Irritante.\nIndicaciones peligro típicas: H290 Puede ser corrosivo para los metales. H314 Provoca quemaduras graves en piel y ojos. H335 Puede irritar las vías respiratorias.\nPalabra de advertencia: PELIGRO.\n\nSECCIÓN 4 — PRIMEROS AUXILIOS\nContacto ojos: Lavar con agua abundante al menos 15 minutos con párpados abiertos. Atención médica urgente.\nContacto piel: Quitar ropa contaminada. Lavar con agua y jabón abundante. Atención médica si quemadura.\nInhalación: Aire fresco. Si persisten síntomas respiratorios consultar médico.\nIngestión: Enjuagar boca con agua. NO provocar el vómito. Atención médica inmediata.\n\nSECCIÓN 5 — INCENDIO\nNo inflamable. Medios extinción: polvo seco, CO2, espuma. Evitar chorro directo de agua sobre el producto. Equipo respiratorio autónomo para bomberos.\n\nSECCIÓN 6 — VERTIDO\nVentilar la zona. Neutralizar con carbonato sódico o cal. Absorber con material inerte. Evitar penetración en alcantarillado y cursos de agua.\n\nSECCIÓN 7 — MANIPULACIÓN Y ALMACENAMIENTO\nManipulación: Ventilación adecuada. No usar recipientes metálicos. No mezclar con bases, metales o materiales orgánicos combustibles.\nAlmacenamiento: Envases de polietileno o vidrio. Temperatura 5-35°C. Separado de bases fuertes y materiales incompatibles.\n\nSECCIÓN 8 — EPI\nProtección ojos: Gafas herméticas y pantalla facial.\nProtección manos: Guantes de PVC o nitrilo (espesor >0,4mm).\nProtección respiratoria: Mascarilla con filtro ácido (tipo B o ABEK) si hay riesgo de vapores.\nProtección piel: Delantal y ropa resistente a ácidos. Calzado de seguridad resistente a productos químicos.\n\nSECCIÓN 9 — PROPIEDADES FÍSICAS\nLíquido viscoso | Incoloro a ligeramente amarillento | Olor débil | pH muy ácido.\n\nSECCIÓN 14 — TRANSPORTE\nNúmero ONU: 1805 | Designación: ÁCIDO FOSFÓRICO EN SOLUCIÓN | ADR Clase: 8 | Grupo embalaje: III | IMDG Clase: 8.`}
-];
-
-// ──────────────────────────────────────────────
-// FUENTES DE DATOS — GitHub JSON (primaria) y Power Automate (respaldo)
-// ──────────────────────────────────────────────
-const GITHUB_JSON_URL = 'https://raw.githubusercontent.com/seguridadmasolcartagena-pixel/masol-fds-chatbot/main/fds-data.json';
-const SHAREPOINT_FLOW_URL = 'https://default65afa47b9e4e4ad28cfe30d4118f06.2e.environment.api.powerplatform.com:443/powerautomate/automations/direct/workflows/44d88b38258947b6a287c0faa786adf3/triggers/manual/paths/invoke?api-version=1&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0&sig=CWckarXCXrmJj7bDDVMQCYSvB5YlBEePlPDq-MezwZs';
-
-function mapSharePointItem(item){
-  const expiry = item.FechaExpiracion ? item.FechaExpiracion.split('T')[0] : null;
-  return {
-    id: 'sp_' + item.ID,
-    name: item.Title || '',
-    supplier: item.Proveedor || '',
-    cas: item.CAS || '—',
-    expiry: expiry || '2099-01-01',
-    sds: item.TextoFDS || `Ficha de seguridad de ${item.Title}. Consulta el PDF original en el enlace de descarga.`,
-    aprobada: item.Aprobada,
-    enlacePDF: item.EnlacePDF || null
-  };
+// ── Datos: servidor → última copia de este dispositivo → copia publicada con la página
+async function traer(url, ms) {
+  const c = new AbortController(), t = setTimeout(() => c.abort(), ms);
+  try { const r = await fetch(url, { signal: c.signal }); if (!r.ok) throw new Error(r.status); return await r.json(); } finally { clearTimeout(t); }
 }
-
-async function loadFromSharePoint(){
-  // Fuente 1 — JSON estático en GitHub (sin CORS, más rápido)
-  try{
-    const resp = await fetch(GITHUB_JSON_URL + '?t=' + Date.now()); // evitar caché
-    if(resp.ok){
-      const data = await resp.json();
-      const items = Array.isArray(data) ? data : (data.value || []);
-      if(items.length){
-        console.log(`✅ ${items.length} FDS cargadas desde GitHub`);
-        return items.map(mapSharePointItem);
-      }
-    }
-  } catch(e){
-    console.warn('GitHub JSON no disponible:', e.message);
-  }
-
-  // Fuente 2 — Power Automate directo (respaldo)
-  try{
-    const resp = await fetch(SHAREPOINT_FLOW_URL, {
-      method:'POST',
-      headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({})
-    });
-    if(resp.ok){
-      const data = await resp.json();
-      const items = Array.isArray(data) ? data : (data.value || []);
-      if(items.length){
-        console.log(`✅ ${items.length} FDS cargadas desde Power Automate`);
-        return items.map(mapSharePointItem);
-      }
-    }
-  } catch(e){
-    console.warn('Power Automate no disponible:', e.message);
-  }
-
-  // Fuente 3 — datos locales (último recurso)
-  console.warn('Usando datos locales de respaldo');
-  return [...DEMO_PRODUCTS];
+function mapear(l) {
+  return (Array.isArray(l) ? l : []).filter(x => x && Number.isInteger(x.ID) && x.Title).map(x => ({ id: x.ID, name: String(x.Title), supplier: x.Proveedor || '', cas: x.CAS || '—', rev: x.FechaRevision || '', expiry: String(x.FechaExpiracion || '').slice(0, 10),
+    texto: String(x.TextoFDS || ''), pdf: /^https:\/\/masoleu\.sharepoint\.com\/[^\s"'<>]+$/.test(x.EnlacePDF || '') ? x.EnlacePDF : '' })).sort((a, b) => a.name.localeCompare(b.name, 'es'));
 }
-
-function saveProducts(p){try{localStorage.setItem('masol_products',JSON.stringify(p))}catch{}}
-function loadPending(){
-  try{const s=localStorage.getItem('masol_pending');return s?JSON.parse(s):[]}catch{return[]}
-}
-function savePending(p){try{localStorage.setItem('masol_pending',JSON.stringify(p))}catch{}}
-
-let products = [...DEMO_PRODUCTS]; // se reemplaza al cargar desde SharePoint
-let pending  = loadPending();
-
-// ──────────────────────────────────────────────
-// STATUS
-// ──────────────────────────────────────────────
-function computeStatus(expiryStr){
-  const today=new Date();today.setHours(0,0,0,0);
-  const exp=new Date(expiryStr);exp.setHours(0,0,0,0);
-  const days=Math.round((exp-today)/(86400000));
-  if(days<0)return{status:'expired',daysLeft:days};
-  if(days<=90)return{status:'warn',daysLeft:days};
-  return{status:'ok',daysLeft:days};
-}
-
-// ──────────────────────────────────────────────
-// RENDER SIDEBAR
-// ──────────────────────────────────────────────
-function renderProducts(list){
-  const el=document.getElementById('product-list');
-  if(!list.length){el.innerHTML='<div class="empty-list">No se encontraron productos</div>';return}
-  el.innerHTML=list.map(p=>{
-    const {status,daysLeft}=computeStatus(p.expiry);
-    const dotCls=status==='ok'?'dot-ok':status==='warn'?'dot-warn':'dot-exp';
-    const badgeCls=status==='ok'?'badge-ok':status==='warn'?'badge-warn':'badge-exp';
-    const badgeTxt=status==='ok'?'Vigente':status==='warn'?daysLeft+'d':'Caducada';
-    return`<div class="product-item${selectedProduct&&selectedProduct.id===p.id?' active':''}" onclick="selectProduct('${p.id}')">
-      <div class="p-dot ${dotCls}"></div>
-      <div class="p-info"><div class="p-name">${esc(p.name)}</div><div class="p-meta">${esc(p.supplier)}</div></div>
-      <span class="p-badge ${badgeCls}">${badgeTxt}</span>
-    </div>`;
-  }).join('');
-}
-
-function filterProducts(q){
-  const f=products.filter(p=>p.name.toLowerCase().includes(q.toLowerCase())||p.supplier.toLowerCase().includes(q.toLowerCase()));
-  renderProducts(f);
-}
-
-// ──────────────────────────────────────────────
-// PRODUCT SELECTION
-// ──────────────────────────────────────────────
-function selectProduct(id){
-  selectedProduct=products.find(p=>p.id===id);
-  history=[];
-  renderProducts(products);
-  document.getElementById('welcome').style.display='none';
-  document.getElementById('ctx-empty').style.display='none';
-  const pw=document.getElementById('ctx-product');pw.style.display='flex';
-  document.getElementById('ctx-name').textContent=selectedProduct.name;
-  const {status,daysLeft}=computeStatus(selectedProduct.expiry);
-  const dot=document.getElementById('ctx-dot');
-  dot.className='p-dot '+(status==='ok'?'dot-ok':status==='warn'?'dot-warn':'dot-exp');
-  const exEl=document.getElementById('ctx-expiry');
-  if(status==='expired'){exEl.textContent='❌ FDS caducada';exEl.style.color='var(--red)'}
-  else if(status==='warn'){exEl.textContent=`⚠️ Caduca en ${daysLeft} días`;exEl.style.color='var(--amber)'}
-  else{const d=new Date(selectedProduct.expiry);exEl.textContent=`Válida hasta ${d.toLocaleDateString('es-ES',{day:'2-digit',month:'short',year:'numeric'})}`;exEl.style.color='var(--slate300)'}
-
-  let notice='';
-  if(status==='expired')notice=`\n\n⚠️ **Atención:** esta ficha está caducada. Los datos son orientativos. Solicita la versión actualizada a ${esc(selectedProduct.supplier)}.`;
-  else if(status==='warn')notice=`\n\n⚠️ Esta ficha caduca en **${daysLeft} días**. Se ha notificado a los responsables de seguridad.`;
-  addMsg('assistant',`He cargado la ficha de **${esc(selectedProduct.name)}** (${esc(selectedProduct.supplier)}, CAS: ${esc(selectedProduct.cas)}).${notice}\n\n¿Qué quieres saber sobre este producto?`,true);
-
-  // ── Botón de descarga — tres opciones ──
-  // Eliminar TODOS los botones de descarga anteriores para no acumularlos
-  document.querySelectorAll('#pdf-download-btn, #pdf-extract-btn').forEach(el=>el.remove());
-  const ctxClear = document.querySelector('.ctx-clear');
-  if(!ctxClear) return;
-
-  const hasPDF = selectedProduct.enlacePDF && selectedProduct.enlacePDF.length > 0;
-  const hasFDS = selectedProduct.sds && selectedProduct.sds.length > 50 &&
-                 !selectedProduct.sds.includes('Pendiente') &&
-                 !selectedProduct.sds.includes('null');
-
-  if(hasPDF){
-    // Opción A — Personal MASOL con acceso a SharePoint
-    const btn = document.createElement('a');
-    btn.id = 'pdf-download-btn';
-    btn.href = selectedProduct.enlacePDF;
-    btn.target = '_blank';
-    btn.rel = 'noopener noreferrer';
-    btn.title = 'Enlace a SharePoint — Solo accesible para personal MASOL Cartagena';
-    btn.style.cssText = 'display:inline-flex;align-items:center;gap:5px;padding:4px 10px;background:var(--g50);border:1px solid var(--g200);border-radius:var(--radius-s);font-size:12px;font-weight:500;color:var(--g700);text-decoration:none;flex-shrink:0;transition:background .12s;';
-    btn.innerHTML = '⬇ FDS oficial <span style="opacity:.7;font-weight:400">(solo personal MASOL)</span>';
-    btn.onmouseover=()=>btn.style.background='var(--g100)';
-    btn.onmouseout=()=>btn.style.background='var(--g50)';
-    ctxClear.parentElement.insertBefore(btn, ctxClear);
-
-    // Si además hay TextoFDS, también ofrecemos el extracto IA
-    if(hasFDS){
-      const btn2 = document.createElement('button');
-      btn2.id = 'pdf-extract-btn';
-      btn2.onclick = ()=>generateExtract();
-      btn2.title = 'Extracto generado por IA con la información de la FDS — para usuarios sin acceso a SharePoint';
-      btn2.style.cssText = 'display:inline-flex;align-items:center;gap:5px;padding:4px 10px;background:var(--slate50);border:1px solid var(--slate200);border-radius:var(--radius-s);font-size:12px;font-weight:500;color:var(--slate600);cursor:pointer;flex-shrink:0;transition:background .12s;font-family:var(--font-body);';
-      btn2.innerHTML = '📄 Descargar extracto FDS';
-      btn2.onmouseover=()=>btn2.style.background='var(--slate100)';
-      btn2.onmouseout=()=>btn2.style.background='var(--slate50)';
-      ctxClear.parentElement.insertBefore(btn2, ctxClear);
-    }
-
-  } else if(hasFDS){
-    // Opción B — Sin enlace SharePoint pero con TextoFDS
-    const btn = document.createElement('button');
-    btn.id = 'pdf-download-btn';
-    btn.onclick = ()=>generateExtract();
-    btn.style.cssText = 'display:inline-flex;align-items:center;gap:5px;padding:4px 10px;background:var(--g50);border:1px solid var(--g200);border-radius:var(--radius-s);font-size:12px;font-weight:500;color:var(--g700);cursor:pointer;flex-shrink:0;transition:background .12s;font-family:var(--font-body);';
-    btn.innerHTML = '📄 Descargar extracto FDS';
-    btn.onmouseover=()=>btn.style.background='var(--g100)';
-    btn.onmouseout=()=>btn.style.background='var(--g50)';
-    ctxClear.parentElement.insertBefore(btn, ctxClear);
-
-  } else {
-    // Opción C — Sin enlace ni TextoFDS
-    const span = document.createElement('span');
-    span.id = 'pdf-download-btn';
-    span.style.cssText = 'font-size:12px;color:var(--slate400);flex-shrink:0;';
-    span.innerHTML = '📭 FDS no disponible — contacta con <a href="mailto:alberto.besada@masolgruppo.com" style="color:var(--g600)">seguridad MASOL</a>';
-    ctxClear.parentElement.insertBefore(span, ctxClear);
-  }
-}
-
-// ──────────────────────────────────────────────
-// GENERAR EXTRACTO FDS CON IA
-// ──────────────────────────────────────────────
-async function generateExtract(){
-  if(!selectedProduct) return;
-  if(!apiKey){toast('El asistente IA no está disponible para generar el extracto','warn');return}
-
-  toast('⏳ Generando extracto FDS...');
-
-  const prompt=`Eres un experto en seguridad química. Genera un extracto formal de ficha de seguridad en español basado en la siguiente información. Estructura el documento con estas secciones claramente numeradas: 1. Identificación del producto, 2. Identificación de peligros, 3. Composición, 4. Primeros auxilios, 5. Medidas contra incendios, 6. Medidas en caso de vertido, 7. Manipulación y almacenamiento, 8. Controles de exposición / EPIs, 9. Propiedades físico-químicas, 10. Estabilidad y reactividad, 11. Transporte. Si alguna sección no tiene datos disponibles indícalo. Al final añade: "NOTA: Este documento es un extracto generado automáticamente por el Sistema de Gestión de FDS de MASOL Cartagena Biofuel. Para obtener la ficha de seguridad oficial contacte con alberto.besada@masolgruppo.com"
-
-Información disponible:
-${selectedProduct.sds}`;
-
-  try{
-    const r=await fetch(OPENAI_PROXY_URL,{
-      method:'POST',
-      headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({model:'gpt-4o',messages:[{role:'user',content:prompt}],max_tokens:2000,temperature:0.1})
-    });
-    if(!r.ok) throw new Error('Error API');
-    const data=await r.json();
-    const extractText=data.choices[0].message.content;
-
-    // Generar HTML descargable
-    const html=`<!DOCTYPE html>
-<html lang="es">
-<head>
-<meta charset="UTF-8">
-<title>Extracto FDS — ${selectedProduct.name}</title>
-<style>
-  body{font-family:Arial,sans-serif;max-width:800px;margin:40px auto;padding:20px;color:#222;line-height:1.6}
-  h1{color:#237e2e;border-bottom:2px solid #237e2e;padding-bottom:8px}
-  h2{color:#1a5221;margin-top:24px;font-size:16px}
-  .header{background:#f0faf2;border:1px solid #b8eabd;border-radius:8px;padding:16px;margin-bottom:24px}
-  .header p{margin:4px 0;font-size:14px}
-  .warning{background:#fef3c7;border:1px solid #fde68a;border-radius:6px;padding:12px;margin-top:32px;font-size:13px;color:#92400e}
-  .footer{margin-top:40px;font-size:12px;color:#888;border-top:1px solid #ddd;padding-top:12px}
-  pre{white-space:pre-wrap;font-family:Arial,sans-serif}
-</style>
-</head>
-<body>
-<h1>Extracto de Ficha de Seguridad</h1>
-<div class="header">
-  <p><strong>Producto:</strong> ${selectedProduct.name}</p>
-  <p><strong>Proveedor:</strong> ${selectedProduct.supplier}</p>
-  <p><strong>CAS:</strong> ${selectedProduct.cas}</p>
-  <p><strong>Estado FDS:</strong> ${selectedProduct.expiry && selectedProduct.expiry!=='2099-01-01' ? 'Válida hasta '+new Date(selectedProduct.expiry).toLocaleDateString('es-ES') : 'Fecha no disponible'}</p>
-  <p><strong>Generado:</strong> ${new Date().toLocaleDateString('es-ES',{day:'2-digit',month:'long',year:'numeric'})}</p>
-</div>
-<div class="warning">⚠️ <strong>Documento de uso informativo.</strong> Este extracto ha sido generado automáticamente por el Sistema de Gestión de FDS de MASOL Cartagena Biofuel. No sustituye a la ficha de seguridad oficial del fabricante. En caso de emergencia llame al <strong>112</strong>.</div>
-<pre>${extractText.replace(/</g,'&lt;').replace(/>/g,'&gt;')}</pre>
-<div class="footer">
-  MASOL Cartagena Biofuel · Sistema de Gestión de Fichas de Seguridad<br>
-  Contacto seguridad: alberto.besada@masolgruppo.com · pedro.montero@masolgruppo.com
-</div>
-</body>
-</html>`;
-
-    // Descargar el HTML como archivo
-    const blob=new Blob([html],{type:'text/html;charset=utf-8'});
-    const url=URL.createObjectURL(blob);
-    const a=document.createElement('a');
-    a.href=url;
-    a.download=`Extracto_FDS_${selectedProduct.name.replace(/[^a-zA-Z0-9]/g,'_')}.html`;
-    a.click();
-    URL.revokeObjectURL(url);
-    toast('✅ Extracto FDS descargado');
-
-  }catch(e){
-    toast('Error al generar el extracto. Inténtalo de nuevo.','warn');
-    console.error(e);
-  }
-} // fin generateExtract
-
-function clearProduct(){
-  selectedProduct=null;history=[];
-  document.getElementById('ctx-empty').style.display='';
-  document.getElementById('ctx-product').style.display='none';
-  renderProducts(products);
-}
-
-// ──────────────────────────────────────────────
-// MESSAGES
-// ──────────────────────────────────────────────
-function addMsg(role,text,isSystem=false){
-  const welcome=document.getElementById('welcome');
-  if(welcome)welcome.style.display='none';
-  const msgs=document.getElementById('messages');
-  const div=document.createElement('div');div.className='msg '+role;
-  const hasPDF = (!isSystem && role==='assistant' && selectedProduct && selectedProduct.enlacePDF && selectedProduct.enlacePDF.length > 0);
-  const hasFDS = (!isSystem && role==='assistant' && selectedProduct && selectedProduct.sds && selectedProduct.sds.length > 50 && !selectedProduct.sds.includes('Pendiente') && !selectedProduct.sds.includes('null'));
-  let srcHtml = '';
-  if(!isSystem && role==='assistant' && selectedProduct){
-    srcHtml = '<div style="margin-top:10px;display:flex;align-items:center;gap:6px;flex-wrap:wrap">';
-    srcHtml += `<span class="source-pill">📄 ${esc(selectedProduct.name)}</span>`;
-    if(hasPDF) srcHtml += `<a href="${selectedProduct.enlacePDF}" target="_blank" rel="noopener noreferrer" class="source-pill" style="text-decoration:none;" title="Enlace SharePoint — Solo personal MASOL Cartagena">⬇ FDS oficial <span style="opacity:.7;font-weight:400">(solo personal MASOL)</span></a>`;
-    if(hasFDS) srcHtml += `<button onclick="generateExtract()" class="source-pill" style="border:none;cursor:pointer;background:var(--slate50);color:var(--slate600);" title="Extracto IA — para usuarios sin acceso a SharePoint">📄 Descargar extracto FDS</button>`;
-    if(!hasPDF && !hasFDS) srcHtml += `<span class="source-pill" style="background:var(--slate50);color:var(--slate400);">📭 Contacta con <a href="mailto:alberto.besada@masolgruppo.com" style="color:var(--g600)">seguridad MASOL</a></span>`;
-    srcHtml += '</div>';
-  }
-  if(role==='user'){
-    div.innerHTML=`<div class="msg-av">Tú</div><div><div class="msg-bubble">${fmt(text)}</div><div class="msg-time">${now()}</div></div>`;
-  } else {
-    div.innerHTML=`<div class="msg-av">🧪</div><div><div class="msg-bubble">${fmt(text)}${srcHtml}</div><div class="msg-time">MASOL SDS · ${now()}</div></div>`;
-  }
-  msgs.appendChild(div);scrollBottom();
-}
-
-function showTyping(){
-  const msgs=document.getElementById('messages');
-  const d=document.createElement('div');d.className='msg assistant';d.id='typing';
-  d.innerHTML=`<div class="msg-av">🧪</div><div class="typing"><span></span><span></span><span></span></div>`;
-  msgs.appendChild(d);scrollBottom();
-}
-function hideTyping(){const t=document.getElementById('typing');if(t)t.remove()}
-
-// ──────────────────────────────────────────────
-// SEND
-// ──────────────────────────────────────────────
-async function sendMsg(){
-  const inp=document.getElementById('chat-input');
-  const text=inp.value.trim();if(!text)return;
-  inp.value='';inp.style.height='';
-  addMsg('user',text);
-  document.getElementById('send-btn').disabled=true;
-  showTyping();
-  if(apiKey)await callOpenAI(text);
-  else await demoReply(text);
-  document.getElementById('send-btn').disabled=false;
-}
-
-async function callOpenAI(userText){
-  const sys=buildSystem();
-  history.push({role:'user',content:userText});
-  try{
-    const r=await fetch(OPENAI_PROXY_URL,{
-      method:'POST',
-      headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({model:'gpt-4o',messages:[{role:'system',content:sys},...history],max_tokens:900,temperature:0.2})
-    });
-    if(!r.ok){const e=await r.json();throw new Error(e.error?.message||'Error API')}
-    const data=await r.json();
-    const reply=data.choices[0].message.content;
-    history.push({role:'assistant',content:reply});
-    hideTyping();addMsg('assistant',reply);
-  }catch(e){hideTyping();addMsg('assistant',`⚠️ Error: ${e.message}`)}
-}
-
-function buildSystem(){
-  let s=`Eres el asistente de seguridad química de MASOL Cartagena Biofuel (planta de biocombustible en Cartagena, España).
-Respondes sobre riesgos, EPIs, primeros auxilios, almacenamiento y transporte de productos químicos de la planta, basándote en las fichas de seguridad (FDS) disponibles.
-REGLAS: Responde siempre en español. Sé conciso pero completo. Indica la sección FDS de origen. Si la FDS está caducada, avisa. En emergencia real, indica siempre llamar al 112.
-Responsables de seguridad: Alberto Besada Peña (alberto.besada@masolgruppo.com) y Pedro Cano Montero (pedro.montero@masolgruppo.com).`;
-  if(selectedProduct){
-    const {status,daysLeft}=computeStatus(selectedProduct.expiry);
-    s+=`\n\nPRODUCTO SELECCIONADO: ${selectedProduct.name} | ${selectedProduct.supplier} | CAS: ${selectedProduct.cas}`;
-    s+=`\nESTADO FDS: ${status==='expired'?'CADUCADA':status==='warn'?`PRÓXIMA A CADUCAR (${daysLeft} días)`:'VIGENTE'}`;
-    s+=`\n\nCONTENIDO FDS:\n${selectedProduct.sds}`;
-  } else {
-    s+=`\n\nNo hay producto seleccionado. Responde preguntas generales. Productos en planta:\n`;
-    products.forEach(p=>{const {status}=computeStatus(p.expiry);s+=`- ${p.name} (${p.supplier}, CAS: ${p.cas}, ${status==='expired'?'CADUCADA':status==='warn'?'PRÓXIMA A CADUCAR':'VIGENTE'})\n`});
-  }
-  return s;
-}
-
-async function demoReply(text){
-  await sleep(900+Math.random()*600);hideTyping();
-  const q=text.toLowerCase();
-  let r='';
-  if(!selectedProduct){
-    if(q.includes('caduc')||q.includes('expir')){
-      const warn=products.filter(p=>computeStatus(p.expiry).status==='warn');
-      const exp=products.filter(p=>computeStatus(p.expiry).status==='expired');
-      r=`**Estado de las fichas de seguridad en planta:**\n\n`;
-      if(exp.length)r+=`**Caducadas (acción urgente):**\n${exp.map(p=>`- ${p.name} (${p.supplier})`).join('\n')}\n\n`;
-      if(warn.length)r+=`**Próximas a caducar:**\n${warn.map(p=>{const {daysLeft}=computeStatus(p.expiry);return`- ${p.name} — ${daysLeft} días restantes`}).join('\n')}`;
-      if(!exp.length&&!warn.length)r+='✅ Todas las fichas están vigentes.';
-    } else if(q.includes('incendio')||q.includes('inflamable')){
-      r=`**Productos con riesgo de incendio:**\n\n- **Metanol técnico** — Líquido muy inflamable, punto de inflamación 11°C, clase ADR 3. ⚠️ Próximo a caducar.\n\nEl resto de productos registrados no están clasificados como inflamables, aunque el aceite de palma es combustible a alta temperatura (>280°C).`;
-    } else {
-      r=`Selecciona un producto del panel izquierdo para obtener información detallada, o pregúntame algo general como:\n- ¿Qué fichas caducan pronto?\n- ¿Qué productos tienen riesgo de incendio?\n- ¿Qué productos son incompatibles entre sí?`;
-    }
-  } else {
-    const p=selectedProduct;
-    if(q.includes('epi')||q.includes('equipo')||q.includes('protecci')){
-      r=`**EPIs para ${p.name}** *(Sección 8)*\n\n${extractSec(p.sds,'SECCIÓN 8')}`;
-    } else if(q.includes('derrame')||q.includes('vertido')){
-      r=`**Protocolo de derrame — ${p.name}** *(Sección 6)*\n\n${extractSec(p.sds,'SECCIÓN 6')}`;
-    } else if(q.includes('primeros auxilios')||q.includes('exposici')){
-      r=`**Primeros auxilios — ${p.name}** *(Sección 4)*\n\n${extractSec(p.sds,'SECCIÓN 4')}`;
-    } else if(q.includes('peligro')||q.includes('riesgo')||q.includes('ghs')||q.includes('clasificaci')){
-      r=`**Peligros de ${p.name}** *(Sección 2)*\n\n${extractSec(p.sds,'SECCIÓN 2')}`;
-    } else if(q.includes('almacen')||q.includes('transport')||q.includes('adr')){
-      r=`**Almacenamiento** *(Sección 7):*\n${extractSec(p.sds,'SECCIÓN 7')}\n\n**Transporte** *(Sección 14):*\n${extractSec(p.sds,'SECCIÓN 14')}`;
-    } else if(q.includes('incendio')||q.includes('fuego')){
-      r=`**Medidas contra incendio — ${p.name}** *(Sección 5):*\n\n${extractSec(p.sds,'SECCIÓN 5')}`;
-    } else {
-      r=`Sobre **${p.name}** puedo darte información sobre:\n- EPIs obligatorios\n- Peligros y clasificación GHS\n- Primeros auxilios\n- Protocolo de derrame\n- Almacenamiento y transporte\n\n¿Qué necesitas?`;
-    }
-  }
-  addMsg('assistant',r);
-}
-
-function extractSec(sds,sec){
-  const lines=sds.split('\n');let on=false,out=[];
-  for(const l of lines){
-    if(l.trim().startsWith(sec)){on=true;continue}
-    if(on&&l.trim().startsWith('SECCIÓN')&&!l.includes(sec))break;
-    if(on&&l.trim())out.push(l.trim());
-  }
-  return out.join('\n')||'Información no disponible en esta FDS.';
-}
-
-// ──────────────────────────────────────────────
-// PROPOSE
-// ──────────────────────────────────────────────
-function openPropose(){closeModal('admin-modal');document.getElementById('propose-modal').classList.remove('hidden')}
-function submitProposal(){
-  const name=document.getElementById('prop-name').value.trim();
-  const supplier=document.getElementById('prop-supplier').value.trim();
-  const author=document.getElementById('prop-author').value.trim();
-  if(!name||!supplier||!author){toast('Completa todos los campos obligatorios (*)','warn');return}
-
-  const cas=document.getElementById('prop-cas').value.trim();
-
-  const to='pedro.montero@masolgruppo.com,alberto.besada@masolgruppo.com';
-  const subject=encodeURIComponent(`[MASOL] 📋 Nueva FDS pendiente de aprobación — ${name}`);
-  const body=encodeURIComponent(
-`Estimados Pedro y Alberto,
-
-Se ha recibido una solicitud de nueva ficha de seguridad que requiere vuestra revisión y aprobación.
-
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-DATOS DE LA SOLICITUD
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-📦 Producto: ${name}
-🔬 Número CAS: ${cas||'No indicado'}
-🏭 Proveedor: ${supplier}
-👤 Propuesto por: ${author}
-
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-INSTRUCCIONES
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-
-✅ SI APROBÁIS LA PROPUESTA:
-1. Descargad el PDF adjunto a este correo
-2. Subidlo a la biblioteca FDS_Documentos en SharePoint:
-   https://masoleu.sharepoint.com/sites/ReportesdeSeguridadMasolCartagena/FDS_Documentos/Forms/AllItems.aspx
-3. El sistema procesará automáticamente la FDS y la publicará en el catálogo.
-
-❌ SI NO APROBÁIS LA PROPUESTA:
-No es necesaria ninguna acción adicional.
-Podéis responder a este correo indicando el motivo del rechazo para informar al solicitante.
-
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-⚠️ RECORDATORIO: La FDS en PDF o Word debe estar adjunta a este correo.
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-
-Mensaje generado automáticamente por el Sistema de Gestión de FDS
-MASOL Cartagena Biofuel`
-  );
-
-  window.location.href=`mailto:${to}?subject=${subject}&body=${body}`;
-
-  closeModal('propose-modal');
-  ['prop-name','prop-cas','prop-supplier','prop-author'].forEach(id=>document.getElementById(id).value='');
-  toast('✅ Se ha abierto tu cliente de correo. Recuerda adjuntar la FDS antes de enviar.');
-}
-
-// ──────────────────────────────────────────────
-// ADMIN
-// ──────────────────────────────────────────────
-function toggleAdmin(){
-  if(!isAdmin){document.getElementById('admin-modal').classList.remove('hidden');return}
-  showAdminPanel();
-}
-function checkPin(){
-  const pin=document.getElementById('pin-input').value;
-  if(pin===ADMIN_PIN){
-    isAdmin=true;
-    closeModal('admin-modal');
-    document.getElementById('pin-input').value='';
-    document.getElementById('admin-toggle-btn').classList.add('active');
-    showAdminPanel();
-    toast('✅ Sesión de administrador iniciada');
-  } else {
-    document.getElementById('pin-input').classList.add('error');
-    toast('PIN incorrecto','warn');
-    setTimeout(()=>document.getElementById('pin-input').classList.remove('error'),1500);
-  }
-}
-function logoutAdmin(){
-  isAdmin=false;
-  document.getElementById('admin-toggle-btn').classList.remove('active');
-  document.getElementById('admin-panel').classList.remove('visible');
-  document.getElementById('chat-view').style.display='';
-  toast('Sesión de administrador cerrada');
-}
-function showAdminPanel(){
-  document.getElementById('chat-view').style.display='none';
-  document.getElementById('admin-panel').classList.add('visible');
-  renderAdminPending();
-  renderAdminActive();
-}
-function updatePendingBadge(){
-  // Ya no hay pendientes locales — el flujo va por email + SharePoint
-  const badge=document.getElementById('pending-count');
-  if(badge) badge.style.display='none';
-}
-
-function renderAdminStats(){
-  const total = products.length;
-  const vigentes = products.filter(p=>computeStatus(p.expiry).status==='ok').length;
-  const proximas = products.filter(p=>computeStatus(p.expiry).status==='warn').length;
-  const caducadas = products.filter(p=>computeStatus(p.expiry).status==='expired').length;
-  const conPDF = products.filter(p=>p.enlacePDF).length;
-  const conTexto = products.filter(p=>p.sds && p.sds.length>50 && !p.sds.includes('Pendiente')).length;
-
-  return `
-    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:20px;">
-      <div style="background:var(--white);border:1px solid var(--slate100);border-radius:var(--radius-l);padding:16px;">
-        <div style="font-size:11px;color:var(--slate400);text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px;">Total FDS</div>
-        <div style="font-family:var(--font-display);font-size:28px;font-weight:600;color:var(--slate900);">${total}</div>
-        <div style="font-size:12px;color:var(--slate400);margin-top:4px;">${conPDF} con PDF · ${conTexto} con texto extraído</div>
-      </div>
-      <div style="background:var(--white);border:1px solid var(--slate100);border-radius:var(--radius-l);padding:16px;">
-        <div style="font-size:11px;color:var(--g700);text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px;">Vigentes</div>
-        <div style="font-family:var(--font-display);font-size:28px;font-weight:600;color:var(--g600);">${vigentes}</div>
-        <div style="font-size:12px;color:var(--slate400);margin-top:4px;">FDS al día</div>
-      </div>
-      <div style="background:var(--white);border:1px solid var(--slate100);border-radius:var(--radius-l);padding:16px;">
-        <div style="font-size:11px;color:var(--amber-text);text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px;">Requieren atención</div>
-        <div style="font-family:var(--font-display);font-size:28px;font-weight:600;color:var(--amber);">${proximas + caducadas}</div>
-        <div style="font-size:12px;color:var(--slate400);margin-top:4px;">${proximas} por caducar · ${caducadas} caducadas</div>
-      </div>
-    </div>`;
-}
-
-function renderAdminActive(){
-  const el=document.getElementById('active-list');
-  if(!products.length){el.innerHTML='<div class="empty-admin">No hay productos en el catálogo</div>';return}
-
-  const sorted = [...products].sort((a,b)=>{
-    const sa = computeStatus(a.expiry).status;
-    const sb = computeStatus(b.expiry).status;
-    const order = {expired:0, warn:1, ok:2};
-    return order[sa] - order[sb];
-  });
-
-  el.innerHTML=sorted.map(p=>{
-    const {status,daysLeft}=computeStatus(p.expiry);
-    const dot=status==='ok'?'dot-ok':status==='warn'?'dot-warn':'dot-exp';
-    const exp=p.expiry && p.expiry!=='2099-01-01' ? new Date(p.expiry).toLocaleDateString('es-ES',{day:'2-digit',month:'short',year:'numeric'}) : 'Sin fecha';
-    const editLink = p.id.startsWith('sp_')
-      ? `https://masoleu.sharepoint.com/sites/ReportesdeSeguridadMasolCartagena/Lists/FDS_Catalogo/AllItems.aspx`
-      : '#';
-    return`<div class="active-item">
-      <div class="p-dot ${dot}"></div>
-      <div class="active-info">
-        <div class="active-name">${esc(p.name)}</div>
-        <div class="active-meta">${esc(p.supplier)} · CAS: ${esc(p.cas)} · ${status==='expired'?'❌ Caducada':status==='warn'?`⚠️ Caduca en ${daysLeft}d`:`Válida hasta ${exp}`}</div>
-      </div>
-      <a href="${editLink}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline" style="text-decoration:none;">✏ Editar en SharePoint</a>
-    </div>`;
-  }).join('');
-}
-
-function showAdminPanel(){
-  document.getElementById('chat-view').style.display='none';
-  document.getElementById('admin-panel').classList.add('visible');
-  // Actualizar contenido del panel
-  const statsContainer = document.getElementById('admin-stats');
-  if(statsContainer) statsContainer.innerHTML = renderAdminStats();
-  renderAdminActive();
-}
-
-// ──────────────────────────────────────────────
-// PROXY OPENAI — Cloudflare Worker seguro
-// La API key vive en el Worker, nunca en este código público
-// ──────────────────────────────────────────────
-const OPENAI_PROXY_URL = 'https://masol-openai-proxy.seguridadmasolcartagena.workers.dev';
-
-(function initAPIKey(){
-  // Activar el asistente automáticamente al arrancar
-  apiKey = 'PROXY'; // Marcador — la key real está en el Worker
-  document.getElementById('api-modal').classList.add('hidden');
-  const st=document.getElementById('status-text');
-  const ml=document.getElementById('mode-label');
-  if(st) st.textContent='GPT-4o activo';
-  if(ml) ml.textContent='GPT-4o';
-})();
-
-function connectAPI(){closeModal('api-modal')}
-function demoMode(){closeModal('api-modal')}
-
-// ──────────────────────────────────────────────
-// MODALS
-// ──────────────────────────────────────────────
-function closeModal(id){document.getElementById(id).classList.add('hidden')}
-
-// ──────────────────────────────────────────────
-// UTILS
-// ──────────────────────────────────────────────
-function quickQ(t){document.getElementById('chat-input').value=t;sendMsg()}
-function handleKey(e){if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendMsg()}}
-function autoResize(el){el.style.height='auto';el.style.height=Math.min(el.scrollHeight,110)+'px'}
-function scrollBottom(){const m=document.getElementById('messages');setTimeout(()=>m.scrollTop=m.scrollHeight,40)}
-function now(){return new Date().toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'})}
-function sleep(ms){return new Promise(r=>setTimeout(r,ms))}
-function esc(s){if(!s)return'';return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
-function fmt(s){
-  return esc(s)
-    .replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>')
-    .replace(/\n\n/g,'</p><p>').replace(/\n/g,'<br>')
-    .replace(/^/,'<p>').replace(/$/,'</p>').replace(/<p><\/p>/g,'');
-}
-function toast(msg,type='ok'){
-  const t=document.getElementById('toast');
-  t.textContent=msg;
-  t.style.background=type==='warn'?'var(--amber-text)':'var(--slate800)';
-  t.classList.add('show');
-  setTimeout(()=>t.classList.remove('show'),3000);
-}
-
-// ──────────────────────────────────────────────
-// INIT — arranca con datos locales inmediatamente
-// e intenta sincronizar con SharePoint en segundo plano
-// ──────────────────────────────────────────────
-async function init(){
-  // Forzar refresco cada vez que se abre la app
-  // limpiando la caché del service worker si existe
-  if('caches' in window){
-    caches.keys().then(names=>names.forEach(name=>caches.delete(name)));
-  }
-
-  // 1. Arrancar inmediatamente con datos locales
-  renderProducts(products);
-  updatePendingBadge();
-
-  // 2. Intentar sincronizar con SharePoint en segundo plano
-  const statusText = document.getElementById('status-text');
-  const statusDot  = document.getElementById('status-dot');
-
+async function cargar() {
+  let copia = null; try { copia = JSON.parse(localStorage.getItem('masol_fds_copia')); } catch (e) {}
+  if (copia && copia.items) usar(copia, null);
   try {
-    const spProducts = await loadFromSharePoint();
-    if(spProducts && spProducts.length > 0 && spProducts[0].id.startsWith('sp_')){
-      products = spProducts;
-      renderProducts(products);
-      if(statusText && !apiKey) statusText.textContent = 'SharePoint activo';
-      if(statusDot)  statusDot.style.background = 'var(--g400)';
-      toast(`✅ ${products.length} FDS cargadas desde SharePoint`);
-    } else {
-      if(statusText && !apiKey) statusText.textContent = 'Modo local';
-    }
-  } catch(e){
-    if(statusText && !apiKey) statusText.textContent = 'Modo local';
-    console.warn('SharePoint no disponible:', e.message);
-  }
+    const d = await traer(SERVIDOR + '/fichas', copia ? 12000 : 20000);
+    if (!d.ok || !d.items.length) throw new Error('vacio');
+    try { localStorage.setItem('masol_fds_copia', JSON.stringify({ items: d.items, actualizado: d.actualizado, visto: Date.now() })); ['masol_products', 'masol_pending'].forEach(k => localStorage.removeItem(k)); } catch (e) {}
+    usar(d, ''); return;
+  } catch (e) { console.warn('Servidor de fichas no disponible:', e.message); }
+  if (copia && copia.items) { usar(copia, 'Sin conexión con el servidor. Se muestran las fichas guardadas en este dispositivo el ' + fmtF(copia.visto) + '.'); return; }
+  try { usar({ items: await traer('fds-data.json', 20000) }, 'Servidor no disponible. Se muestra la copia de respaldo, que puede no estar al día.'); }
+  catch (e) { usar({ items: [] }, 'No se han podido cargar las fichas. Comprueba la conexión y recarga la página. En una emergencia, llama al 112.'); }
+}
+function usar(d, aviso) {
+  products = mapear(d.items); if (sel) sel = products.find(p => p.id === sel.id) || null;
+  pintarLista();
+  $('status-text').textContent = products.length ? products.length + ' fichas' + (d.actualizado ? ' · ' + fmtF(d.actualizado) : '') : 'Sin fichas';
+  if (aviso !== null) { $('aviso').textContent = aviso; $('aviso').style.display = aviso ? 'block' : 'none'; $('status-dot').style.background = aviso ? 'var(--amber)' : 'var(--g400)'; }
+}
+const fmtF = f => { const d = new Date(f); return isNaN(d) ? '—' : d.toLocaleDateString('es-ES', { day: '2-digit', month: '2-digit', year: 'numeric' }); };
+
+function estado(p) {
+  if (!p.expiry) return { k: 'warn', t: 'Sin fecha', l: '⚠️ Sin fecha de caducidad' };
+  const h = new Date(); h.setHours(0, 0, 0, 0); const n = Math.round((new Date(p.expiry + 'T00:00:00') - h) / 864e5);
+  return n < 0 ? { k: 'exp', t: 'Caducada', l: '❌ FDS caducada (' + fmtF(p.expiry) + ')' } : n <= 90 ? { k: 'warn', t: n + 'd', l: '⚠️ Caduca en ' + n + ' días' } : { k: 'ok', t: 'Vigente', l: 'Vigente hasta ' + fmtF(p.expiry) };
+}
+const plano = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+function pintarLista() {
+  const q = plano($('search-input').value.trim()), l = products.filter(p => !q || plano(p.name + ' ' + p.supplier + ' ' + p.cas).includes(q)), el = $('product-list');
+  el.innerHTML = l.length ? '' : '<div class="empty-list">No se encontraron productos</div>';
+  l.forEach(p => {
+    const e = estado(p), d = document.createElement('div');
+    d.className = 'product-item' + (sel && sel.id === p.id ? ' active' : ''); d.tabIndex = 0; d.setAttribute('role', 'button');
+    d.innerHTML = '<div class="p-dot dot-' + e.k + '"></div><div class="p-info"><div class="p-name" title="' + esc(p.name) + '">' + esc(p.name) + '</div><div class="p-meta">' + esc(p.supplier) + (p.rev ? ' · rev. ' + esc(p.rev.slice(0, 4)) : '') + '</div></div><span class="p-badge badge-' + e.k + '">' + e.t + '</span>';
+    d.onclick = () => elegir(p.id); d.onkeydown = ev => { if (ev.key === 'Enter') elegir(p.id); };
+    el.appendChild(d);
+  });
 }
 
-init();
+// ── Apartados literales de la ficha
+const TITULOS = [['peligros', 'peligros\\s+ghs'], ['auxilios', 'primeros\\s+auxilios'], ['incendio', 'incendio'], ['vertido', 'vertido\\s+accidental'], ['manipulacion', 'manipulaci[oó]n\\s+y\\s+almacenamiento'], ['epis', 'epis?(?:\\s+obligatorios)?'], ['propiedades', 'propiedades\\s+f[ií]sico-?\\s?qu[ií]micas'], ['estabilidad', 'estabilidad[^:\\n]{0,50}'], ['transporte', 'transporte\\s+adr[^:\\n]{0,12}']];
+function secciones(t) {
+  const pos = [], o = {};
+  TITULOS.forEach(([k, re]) => { const m = new RegExp('(^|[\\n.;]\\s*)(\\*{0,2}(?:\\d+[.)]\\s*)?)(' + re + '(?:\\s*\\(secci[oó]n[^)]*\\))?)\\*{0,2}\\s*:', 'i').exec(t); if (m) pos.push({ k, i: m.index + m[1].length, f: m.index + m[0].length }); });
+  pos.sort((a, b) => a.i - b.i).forEach((p, n) => { o[p.k] = t.slice(p.f, n + 1 < pos.length ? pos[n + 1].i : t.length).trim(); });
+  return o;
+}
+function verSeccion(k) {
+  if (!sel) return;
+  const s = secciones(sel.texto)[k], tit = SECCIONES.find(x => x[0] === k)[1], e = estado(sel);
+  mensaje('user', tit);
+  if (!s || /^null\.?$/i.test(s)) return mensaje('assistant', 'Este apartado no consta en el resumen de **' + sel.name + '**. Consulta la FDS oficial.', true);
+  mensaje('assistant', '**' + tit.replace(/^\S+\s/, '') + ' — ' + sel.name + '**\n\n' + s.replace(/\bnull\b/g, 'no consta') + (e.k === 'exp' ? '\n\n⚠️ Esta ficha está caducada: contrasta el dato con la versión actual del proveedor.' : ''), true, 'Texto del resumen de la ficha, sin IA');
+}
+function elegir(id) {
+  sel = products.find(p => p.id === id); if (!sel) return;
+  historial = []; $('lateral').classList.remove('abierta'); verChat(); pintarLista();
+  $('ctx-empty').style.display = 'none'; $('ctx-product').style.display = 'flex'; $('secs').style.display = 'flex';
+  const e = estado(sel);
+  $('ctx-name').textContent = sel.name; $('ctx-dot').className = 'p-dot dot-' + e.k; $('ctx-expiry').textContent = e.l; $('ctx-expiry').style.color = e.k === 'exp' ? 'var(--red-text)' : e.k === 'warn' ? 'var(--amber-text)' : 'var(--slate400)';
+  mensaje('assistant', 'Ficha de **' + sel.name + '**\nProveedor: ' + (sel.supplier || '—') + ' · CAS: ' + sel.cas + ' · Revisión: ' + (sel.rev ? fmtF(sel.rev) : '—') + (e.k === 'exp' ? '\n\n⚠️ **Ficha caducada.** Los datos son orientativos.' : '') + '\n\nPulsa un apartado de arriba para ver lo que dice la ficha, o escribe tu pregunta.', true);
+}
+function quitar() { sel = null; historial = []; $('ctx-empty').style.display = ''; $('ctx-product').style.display = 'none'; $('secs').style.display = 'none'; pintarLista(); }
+
+// ── Conversación
+function fmt(s) { return '<p>' + esc(s).replace(/&#42;/g, '*').replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/^#{1,4} (.+)$/gm, '<strong>$1</strong>').replace(/\n{2,}/g, '</p><p>').replace(/\n/g, '<br>') + '</p>'; }
+function mensaje(quien, t, conFicha, pie) {
+  const w = $('welcome'); if (w) w.style.display = 'none';
+  const d = document.createElement('div'); d.className = 'msg ' + quien;
+  d.innerHTML = '<div class="msg-av">' + (quien === 'user' ? 'Tú' : '🧪') + '</div><div><div class="msg-bubble">' + fmt(t) + '</div><div class="msg-time">' + esc((pie ? pie + ' · ' : '') + new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })) + '</div></div>';
+  if (conFicha && sel) {
+    const p = sel, a = document.createElement('div'); a.className = 'acc';
+    if (p.pdf) { const l = document.createElement('a'); l.className = 'mini'; l.href = p.pdf; l.target = '_blank'; l.rel = 'noopener noreferrer'; l.textContent = '⬇ FDS oficial (personal MASOL)'; a.appendChild(l); }
+    const b = document.createElement('button'); b.className = 'mini'; b.textContent = '📄 Descargar resumen'; b.onclick = () => descargar(p); a.appendChild(b);
+    d.querySelector('.msg-bubble').appendChild(a);
+  }
+  $('messages').appendChild(d); d.scrollIntoView({ block: quien === 'user' ? 'end' : 'start', behavior: 'smooth' });
+}
+const FALLOS = { limite: 'Has hecho muchas consultas seguidas. Espera unos minutos.', limite_dia: 'Se ha alcanzado el máximo de consultas a la IA de hoy.', acceso: 'La consulta no se ha podido autorizar. Recarga la página.' };
+async function preguntar(t) {
+  t = t.trim(); if (!t || ocupado) return;
+  verChat(); mensaje('user', t);
+  ocupado = true; $('send-btn').disabled = true;
+  const e = document.createElement('div'); e.className = 'msg assistant'; e.innerHTML = '<div class="msg-av">🧪</div><div class="typing"><span></span><span></span><span></span></div>'; $('messages').appendChild(e); e.scrollIntoView({ block: 'end' });
+  const p = sel, c = new AbortController(), r = setTimeout(() => c.abort(), 60000);
+  try {
+    const x = await fetch(SERVIDOR + '/consulta', { method: 'POST', signal: c.signal, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pregunta: t, id: p ? p.id : 0, historial: historial.slice(-6) }) });
+    const d = await x.json(); if (!d.ok) { const er = new Error(d.error); er.codigo = d.error; throw er; }
+    if (p === sel) historial.push({ r: 'u', t: t.slice(0, 1500) }, { r: 'a', t: d.respuesta.slice(0, 1500) });
+    e.remove(); mensaje('assistant', d.respuesta, true, 'Respuesta de IA según las fichas');
+  } catch (er) {
+    e.remove(); mensaje('assistant', '⚠️ ' + (FALLOS[er.codigo] || 'El asistente de IA no está disponible ahora.') + '\n\nLas fichas siguen disponibles: elige el producto y pulsa el apartado que necesites. En una emergencia, llama al **112**.');
+  } finally { clearTimeout(r); ocupado = false; $('send-btn').disabled = false; }
+}
+function caducidades() {
+  mensaje('user', '¿Qué fichas caducan pronto o están caducadas?');
+  const x = products.map(p => [p, estado(p)]), c = x.filter(y => y[1].k === 'exp'), v = x.filter(y => y[1].k === 'warn');
+  mensaje('assistant', '**Caducadas (' + c.length + ')**\n' + (c.map(y => '- ' + y[0].name + ' — ' + fmtF(y[0].expiry)).join('\n') || '- Ninguna') + '\n\n**Caducan en 90 días o sin fecha (' + v.length + ')**\n' + (v.map(y => '- ' + y[0].name + ' — ' + y[1].t).join('\n') || '- Ninguna'), false, 'Calculado con el catálogo, sin IA');
+}
+function descargar(p) {
+  const s = secciones(p.texto), e = estado(p);
+  const h = '<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"><title>Resumen FDS</title><style>body{font-family:Arial,sans-serif;max-width:800px;margin:32px auto;padding:0 20px;color:#222;line-height:1.55}h1{color:#237e2e;font-size:22px;border-bottom:2px solid #237e2e;padding-bottom:8px}h2{color:#1a5221;font-size:16px;margin:20px 0 4px}.a{background:#fef3c7;border:1px solid #fde68a;border-radius:6px;padding:12px;font-size:13px}p{white-space:pre-wrap;margin:0}</style></head><body><h1>Resumen de ficha de seguridad: ' + esc(p.name) + '</h1><p>Proveedor: ' + esc(p.supplier || '—') + '\nCAS: ' + esc(p.cas) + '\nRevisión: ' + esc(p.rev ? fmtF(p.rev) : '—') + '\nEstado: ' + esc(e.l) + '\nDescargado: ' + fmtF(Date.now()) + '</p><br><div class="a"><strong>Documento informativo.</strong> Resumen extraído automáticamente de la FDS del proveedor. No sustituye a la ficha oficial. Emergencias: <strong>112</strong>. Información Toxicológica: <strong>91 562 04 20</strong>.</div>' + SECCIONES.map(([k, n]) => '<h2>' + esc(n.replace(/^\S+\s/, '')) + '</h2><p>' + esc((s[k] || 'No consta.').replace(/\bnull\b/g, 'no consta')) + '</p>').join('') + '</body></html>';
+  const u = URL.createObjectURL(new Blob([h], { type: 'text/html;charset=utf-8' })), a = document.createElement('a'); a.href = u; a.download = 'Resumen_FDS_' + p.name.replace(/[^a-zA-Z0-9]+/g, '_').slice(0, 60) + '.html'; a.click(); setTimeout(() => URL.revokeObjectURL(u), 5000);
+}
+
+// ── Estado del catálogo (información, sin datos reservados)
+function verEstado() {
+  const x = products.map(p => [p, estado(p)]), n = k => x.filter(y => y[1].k === k).length, caja = (t, v, c) => '<div style="background:var(--white);border:1px solid var(--slate100);border-radius:var(--radius-l);padding:14px"><div style="font-size:11px;color:var(--slate400)">' + t + '</div><div style="font-size:26px;font-weight:600;color:' + c + '">' + v + '</div></div>';
+  $('admin-stats').innerHTML = '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:10px">' + caja('Total', x.length, 'var(--slate900)') + caja('Vigentes', n('ok'), 'var(--g600)') + caja('Por caducar', n('warn'), 'var(--amber-text)') + caja('Caducadas', n('exp'), 'var(--red-text)') + '</div>';
+  const o = { exp: 0, warn: 1, ok: 2 };
+  $('active-list').innerHTML = x.sort((a, b) => o[a[1].k] - o[b[1].k]).map(([p, e]) => '<div class="active-item"><div class="p-dot dot-' + e.k + '"></div><div class="active-info"><div class="active-name">' + esc(p.name) + '</div><div class="active-meta">' + esc(p.supplier) + ' · CAS: ' + esc(p.cas) + ' · ' + esc(e.l) + '</div></div></div>').join('') || '<div class="empty-admin">Sin fichas</div>';
+  $('chat-view').style.display = 'none'; $('admin-panel').classList.add('visible'); $('lateral').classList.remove('abierta');
+}
+function verChat() { $('admin-panel').classList.remove('visible'); $('chat-view').style.display = ''; }
+
+// ── Propuesta de ficha nueva: por correo, al responsable de seguridad
+function proponer() {
+  const v = i => $(i).value.replace(/\s+/g, ' ').trim(), n = v('prop-name'), s = v('prop-supplier'), a = v('prop-author');
+  if (!n || !s || !a) return toast('Completa los campos obligatorios (*)');
+  const asunto = '[MASOL] Nueva FDS pendiente de revisión — ' + n, cuerpo = 'Estimados responsables de seguridad:\n\nPropongo incorporar una ficha de seguridad.\n\nProducto: ' + n + '\nCAS: ' + (v('prop-cas') || 'No indicado') + '\nProveedor: ' + s + '\nPropuesto por: ' + a + '\n\n(Recuerda adjuntar la FDS en PDF o Word antes de enviar.)\n\n---\nPara el responsable de seguridad:\n1. Comprueba que conoces al remitente y que el adjunto es un PDF o Word del fabricante.\n2. Si es correcto, súbelo a la biblioteca FDS_Documentos de SharePoint: se leerá y publicará automáticamente.\n3. Revisa en el catálogo que el resumen coincide con la ficha.';
+  location.href = 'mailto:pedro.montero@masolgruppo.com,alberto.besada@masolgruppo.com?subject=' + encodeURIComponent(asunto) + '&body=' + encodeURIComponent(cuerpo);
+  $('propose-modal').classList.add('hidden'); ['prop-name', 'prop-cas', 'prop-supplier', 'prop-author'].forEach(i => { $(i).value = ''; });
+  toast('Correo preparado. Adjunta la FDS antes de enviarlo.');
+}
+let tt; function toast(m) { const t = $('toast'); t.textContent = m; t.classList.add('show'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('show'), 3500); }
+
+// ── Inicio
+SECCIONES.forEach(([k, n]) => { const b = document.createElement('button'); b.textContent = n; b.onclick = () => verSeccion(k); $('secs').appendChild(b); });
+[['🔥 Riesgo de incendio', '¿Qué productos tienen riesgo de incendio?'], ['💨 Ventilación', '¿Qué productos requieren ventilación especial?'], ['📅 Caducidad', null], ['⚗️ Incompatibilidades', '¿Qué productos de la planta son incompatibles entre sí?']].forEach(([n, q]) => { const b = document.createElement('button'); b.className = 'chip'; b.textContent = n; b.onclick = () => q ? preguntar(q) : caducidades(); $('chips').appendChild(b); });
+$('search-input').oninput = () => { $('lateral').classList.add('abierta'); pintarLista(); };
+$('search-input').onfocus = () => $('lateral').classList.add('abierta');
+$('chat-input').onfocus = () => $('lateral').classList.remove('abierta');
+$('messages').onclick = () => $('lateral').classList.remove('abierta');
+$('chat-input').oninput = e => { e.target.style.height = 'auto'; e.target.style.height = Math.min(e.target.scrollHeight, 110) + 'px'; };
+const enviar = () => { const i = $('chat-input'); if (ocupado) return; const t = i.value; i.value = ''; i.style.height = ''; preguntar(t); };
+$('chat-input').onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); enviar(); } };
+$('send-btn').onclick = enviar; $('b-quitar').onclick = quitar; $('b-estado').onclick = verEstado; $('b-volver').onclick = verChat;
+$('b-abrir-prop').onclick = () => $('propose-modal').classList.remove('hidden'); $('b-cerrar-prop').onclick = () => $('propose-modal').classList.add('hidden'); $('b-proponer').onclick = proponer;
+cargar();
 </script>
 </body>
 </html>
